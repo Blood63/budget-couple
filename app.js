@@ -8,7 +8,8 @@ let me=localStorage.getItem(ME)||'';
 let cfg=JSON.parse(localStorage.getItem(CFG)||'{}');
 let tab='accueil',budgetSeg='fixes',animate=true;
 const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,10);
-const eur=n=>(+n||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+/* Arrondi au centime avant affichage : mêmes chiffres partout (B12) */
+const eur=n=>roundCents(n).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N=k=>k==='p1'?D.names.p1:k==='p2'?D.names.p2:'Commun';
 const COL={p1:'var(--p1)',p2:'var(--p2)',common:'var(--com)'};
@@ -57,7 +58,9 @@ const splitBar=s=>`<div class="split"><i style="width:${s}%;background:var(--p1)
 let revMonth=curMonth();
 const share=(k,s)=>k==='p1'?s/100:1-s/100;
 const incomeOf=(k,m)=>D.incomes.filter(i=>i.person===k&&(i.recurring||i.month===m)).reduce((s,i)=>s+i.amount,0);
-const chargesOf=k=>D.fixed.reduce((s,f)=>s+f.amount*share(k,f.split),0);
+/* Parts des charges au centime ; la part 2 complète le total arrondi (somme exacte, B12) */
+const chargesOf=k=>{const t=D.fixed.reduce((s,f)=>s+(+f.amount||0),0),a=D.fixed.reduce((s,f)=>s+f.amount*share('p1',f.split),0);
+  return splitCents(t,a)[k==='p1'?'p1':'p2']};
 const savingOf=(k,m)=>{const e=D.months.find(x=>x.month===m);return e?(k==='p1'?e.a:e.b):0};
 const miscOf=(k,m)=>D.misc.filter(x=>x.date.startsWith(m)).reduce((s,x)=>{const w=x.for||x.payer;return s+x.amount*(w==='common'?share(k,D.ratio):w===k?1:0)},0);
 function summary(k,m){const rev=incomeOf(k,m),ch=chargesOf(k),ep=savingOf(k,m),mi=miscOf(k,m);return{rev,ch,ep,mi,rest:rev-ch-ep,pct:rev?ep/rev*100:0}}
@@ -436,20 +439,14 @@ const gShares=g=>goalShares(g,D.ratio);
 function initRem(){const rem={};D.goals.forEach(g=>{const S=gShares(g),T=S.p1+S.p2,sv=Math.min(+g.saved||0,T),r2=x=>Math.round(x*100)/100;
   const s1=T?r2(sv*S.p1/T):0;rem[g.id]={p1:r2(Math.max(0,S.p1-s1)),p2:r2(Math.max(0,S.p2-(sv-s1)))}});return rem}
 // Répartit "amount" de la personne k pour le mois "month" ; rem[gid][k] = reste de SA part (modifié)
+/* Répartition au centime exact : allocCents (finance.js) distribue des centimes entiers,
+   au prorata du besoin mensuel de chaque objectif, plafonné à son reste (B8) */
 function allocate(k,amount,month,rem){
-  const out={},el=D.goals.filter(g=>(g.owner===k||g.owner==='common')&&rem[g.id]&&rem[g.id][k]>0.004);
-  let left=amount,open=[...el],guard=0;
-  while(left>0.004&&open.length&&guard++<200){
-    const w=open.map(g=>rem[g.id][k]/monthsBetween(month,g.date)),W=w.reduce((a,b)=>a+b,0);
-    if(W<=0)break;let capped=false;
-    const part=open.map((g,i)=>left*w[i]/W);
-    open.forEach((g,i)=>{if(part[i]>=rem[g.id][k]){capped=true}});
-    if(capped){open=open.filter((g,i)=>{if(part[i]>=rem[g.id][k]){const v=Math.round(rem[g.id][k]*100)/100;out[g.id]=(out[g.id]||0)+v;left-=v;rem[g.id][k]=0;return false}return true})}
-    else{let moved=0;open.forEach((g,i)=>{const v=Math.min(rem[g.id][k],Math.round(part[i]*100)/100);out[g.id]=(out[g.id]||0)+v;rem[g.id][k]=Math.round((rem[g.id][k]-v)*100)/100;left-=v;moved+=v});left=Math.round(left*100)/100;if(left<0.01)left=0;
-      if(left>0&&moved<0.01){/* centimes résiduels : au plus gros besoin, sans boucle infinie */const j=w.indexOf(Math.max(...w)),g=open[j],v=Math.min(left,rem[g.id][k]);out[g.id]=(out[g.id]||0)+v;rem[g.id][k]=Math.round((rem[g.id][k]-v)*100)/100;left=Math.round((left-v)*100)/100;if(rem[g.id][k]<=0.004)open.splice(j,1)}}
-  }
-  const r2=x=>Math.round(x*100)/100;Object.keys(out).forEach(i=>out[i]=r2(out[i]));
-  return{alloc:out,unassigned:r2(Math.max(0,left))};
+  const el=D.goals.filter(g=>(g.owner===k||g.owner==='common')&&rem[g.id]&&rem[g.id][k]>0.004);
+  const it=el.map(g=>({id:g.id,cap:Math.round(rem[g.id][k]*100),w:rem[g.id][k]/monthsBetween(month,g.date)}));
+  const r=allocCents(Math.round((+amount||0)*100),it),out={};
+  it.forEach(i=>{const c=r.alloc[i.id];if(c>0){out[i.id]=c/100;rem[i.id][k]=(i.cap-c)/100}});
+  return{alloc:out,unassigned:r.left/100};
 }
 // Rejoue tout l'historique chronologiquement → affectations par mois + contributions par objectif
 let _cmp=null,_cmpKey=null;
@@ -563,16 +560,16 @@ async function handleInvite(){const clear=()=>history.replaceState(null,'',locat
   const m=location.hash.match(/^#invite=([A-Za-z0-9_-]+)/);if(!m)return;
   let c;try{c=normCfg(JSON.parse(unb64u(m[1])))}catch{clear();alert('Lien d’invitation invalide.');return}
   if(!c.url||!c.key||!c.space){clear();alert('Lien d’invitation incomplet.');return}
-  if(confirm(`Rejoindre l’espace « ${c.space} » ?\n\nLes données de cet espace seront synchronisées sur cet appareil.`)){
-    cfg=c;localStorage.setItem(CFG,JSON.stringify(cfg));resetSync();clear();go('reglages');await pullRemote();
-  }else clear();}
+  clear();inviteSheet(c,async()=>{cfg=c;localStorage.setItem(CFG,JSON.stringify(cfg));resetSync();go('reglages');await pullRemote()});}
 /* ---------- Catégories ---------- */
 const CAT_COL=['#6d8bff','#3ecf8e','#ffb547','#ff7ab6','#4ec9e0','#b48cff','#ff8a5c','#9bd25e','#8b94a8'];
 const catList=l=>l==='fixed'?CAT_FIXED:CAT_MISC;
 const catName=(l,k)=>(catList(l).find(c=>c[0]===k)||[,'Autre'])[1];
 const catColor=(l,k)=>CAT_COL[Math.max(0,catList(l).findIndex(c=>c[0]===k))%CAT_COL.length];
 const catOpts=(l,sel)=>catList(l).map(([k,n])=>`<option value="${k}" ${k===sel?'selected':''}>${n}</option>`).join('');
-const chips=(name,opts,sel,label)=>`<fieldset class="chips"><legend>${label}</legend>${opts.map(([v,l,col])=>`<label><input type="radio" name="${name}" value="${v}" ${v===sel?'checked':''}><span ${col?`style="--cc:${col}"`:''}>${l}</span></label>`).join('')}</fieldset>`;
+/* Puces radio : libellés et valeurs toujours échappés (prénoms, banques… viennent de la saisie) */
+const chips=(name,opts,sel,label)=>`<fieldset class="chips"><legend>${esc(label)}</legend>${opts.map(([v,l,col])=>
+  `<label><input type="radio" name="${esc(name)}" value="${esc(v)}" ${v===sel?'checked':''}><span ${col?`style="--cc:${esc(col)}"`:''}>${esc(l)}</span></label>`).join('')}</fieldset>`;
 const paidOpts=()=>[['joint','Compte commun'],['p1',D.names.p1],['p2',D.names.p2]];
 const forOpts=()=>[['common','Nous deux'],['p1',D.names.p1],['p2',D.names.p2]];
 const paidName=k=>k==='joint'?'Compte commun':N(k);
@@ -801,7 +798,7 @@ const hiddenTips=()=>new Set(D.dismissed.map(x=>x.id));
 const visibleTips=()=>{const h=hiddenTips();return tips().filter(t=>!h.has(t.key))};
 const tipIc={warn:'alert',info:'info',ok:'check'};
 function tipHtml(t){return `<li class="tip tip-${t.level}"><div class="row-b"><b>${ic(tipIc[t.level]||'info',16)} ${esc(t.title)}</b><button class="icon-btn small" data-hide-tip="${esc(t.key)}" aria-label="Masquer le conseil « ${esc(t.title)} »">${ic('x',16)}</button></div>
-  <p>${t.text}</p><p class="why"><span>Pourquoi :</span> ${t.why}</p>${t.link?`<a href="${t.link}" target="_blank" rel="noopener">En savoir plus sur service-public.gouv.fr</a>`:''}</li>`}
+  <p>${esc(t.text)}</p><p class="why"><span>Pourquoi :</span> ${esc(t.why)}</p>${t.link?`<a href="${esc(t.link)}" target="_blank" rel="noopener">En savoir plus sur service-public.gouv.fr</a>`:''}</li>`}
 const disclaimer=()=>`<p class="disclaimer" role="note">${ic('info',14)} ${TIP_DISCLAIMER}</p>`;
 function tipsCard(){if(!RATES)return'';const V=visibleTips();if(!V.length)return'';
   return `<div class="card tips-card"><div class="sec"><h2>${ic('bulb',18)} Conseils</h2><button class="link" data-goto="placements" data-scroll="tips">Tout voir (${V.length})</button></div><ul class="tips">${V.slice(0,2).map(tipHtml).join('')}</ul>${disclaimer()}</div>`}
@@ -881,13 +878,13 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&e.target.id==='budgetIn')e.target.blur();
   if(e.key==='Tab'&&!$('#sheet').hidden){const f=[...$('#sheet').querySelectorAll('button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;
     const first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
-function toast(t){let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2200)}
+function toast(t){let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.classList.add('show');el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2200)}
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='fixCat'){fixF.cat=t.value;render()}if(t.id==='miscSort'){miscF.sort=t.value;render()}if(t.id==='miscSource'){miscF.source=t.value;render()}if(t.id==='miscCat'){miscF.cat=t.value;render()}if(t.id==='miscWho'){miscF.who=t.value;render()}
   if(t.name==='bankF'){bankF=t.value;render()}if(t.name==='histWho'){histF.who=t.value;render()}if(t.name==='goalWho'){goalF=t.value;render()}
   if(t.id==='revMonth'){revMonth=t.value||curMonth();render()}
   if(t.id==='miscMonth'){D.miscMonth=t.value||curMonth();persist();render()}
-  if(t.id==='budgetIn'){D.budget[D.miscMonth||curMonth()]=num(t.value);save()}
+  if(t.id==='budgetIn'){D.budget[D.miscMonth||curMonth()]=Math.min(AMOUNT_MAX,Math.max(0,roundCents(num(t.value))));save()}
   if(t.id==='notifRep'){if(!('Notification' in window))return;if(t.checked){const p=await Notification.requestPermission().catch(()=>'denied');if(p!=='granted'){t.checked=false;toast('Notifications refusées par le navigateur');return}}D.notify={...(D.notify||{}),reports:t.checked};save();toast(t.checked?'Notification activée':'Notification désactivée');return}
   if(t.id==='imp'){const f=t.files[0];t.value='';try{await backupImport(f)}catch(err){console.error(err);alert('Fichier invalide')}}
 });
@@ -926,3 +923,17 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#installBtn')|
 // rafraîchissement régulier tant que l'appli est visible (récupère les modifications de l'autre téléphone)
 setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('#sheet.open'))pullRemote()},15000);
 if(typeof restoreFromIdb==='function')restoreFromIdb().then(()=>{if(document.visibilityState==='visible')render()});
+/* v18 (B7) : garde-fou commun sur tous les montants en euros (champs inputmode=decimal, hors taux).
+   Phase de capture : s'exécute avant le gestionnaire du formulaire et peut l'arrêter.
+   Infini ou > 100 000 000 € → refusé avec message ; sinon arrondi au centime dans le champ.
+   Dépense ou revenu mensuel > 10 000 € → confirmation. */
+const BIG_CONFIRM={fMisc:'cette dépense',fIncome:'ce revenu'};
+document.addEventListener('submit',e=>{const f=e.target;if(!(f instanceof HTMLFormElement))return;
+  for(const el of f.querySelectorAll('input[inputmode=decimal]')){if(/rate|ratio|taux/i.test(el.name))continue;
+    const r=amountCheck(el.value);el.setCustomValidity('');
+    if(!r.ok){el.setCustomValidity(r.err);el.reportValidity();el.addEventListener('input',()=>el.setCustomValidity(''),{once:true});
+      e.preventDefault();e.stopImmediatePropagation();toast(r.err);return}
+    if(r.value!==null&&!Number.isNaN(r.value))el.value=String(r.value).replace('.',',')}
+  const what=BIG_CONFIRM[f.id],a=f.elements.amount&&amountCheck(f.elements.amount.value).value;
+  if(what&&a>10000&&!confirm(`Montant de ${eur(a)} pour ${what} : est-ce bien correct ?`)){e.preventDefault();e.stopImmediatePropagation()}
+},true);

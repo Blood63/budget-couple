@@ -17,7 +17,8 @@ function interactiveChart(o){const id='chart-'+(++_chartSeq),points=o.points||[]
   const W=360,H=o.height||190,padL=10,padR=10,padT=14,padB=30,iw=W-padL-padR,ih=H-padT-padB;
   let max=o.max;if(max==null){max=1;points.forEach(p=>series.forEach(s=>{max=Math.max(max,o.type==='bars'?series.reduce((t,x)=>t+Math.max(0,+p.values[x.key]||0),0):+p.values[s.key]||0)}))}
   if(o.lineSeries)points.forEach(p=>{max=Math.max(max,...o.lineSeries.map(s=>+p.values[s.key]||0))});
-  const X=i=>points.length===1?padL+iw/2:padL+i*iw/(points.length-1),Y=v=>padT+ih-Math.max(0,+v||0)/max*ih;
+  /* Barres : centrées dans leur créneau (la 1re et la dernière ne sont plus coupées à moitié) */
+  const X=i=>o.type==='bars'?padL+(i+.5)*iw/Math.max(1,points.length):points.length===1?padL+iw/2:padL+i*iw/(points.length-1),Y=v=>padT+ih-Math.max(0,+v||0)/max*ih;
   points.forEach((p,i)=>{p._x=X(i);p._y=Y});
   const grid=[0,.5,1].map(f=>{const y=padT+ih*f;return `<line x1="${padL}" x2="${W-padR}" y1="${y}" y2="${y}" class="ichart-grid"/><text x="${padL}" y="${Math.max(9,y-3)}" class="ichart-axis">${_chartFmt(max*(1-f),series[0].kind)}</text>`}).join('');
   let body='';

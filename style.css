@@ -38,8 +38,10 @@ main.enter-r{animation:inR .32s var(--ease)}main.enter-l{animation:inL .32s var(
 .hero-grid>div{background:var(--sunk);border-radius:var(--r-sm);padding:10px 12px;display:grid;gap:2px;font-weight:650}
 .two-k{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.two-k>div{display:grid;gap:2px;font-weight:700;font-size:18px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pc,var(--acc));margin-right:6px;vertical-align:1px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:359px){.two{grid-template-columns:minmax(0,1fr)}}
 .pcard{padding:14px;border-top:3px solid var(--pc)}
+.pcard .kv.big{flex-wrap:wrap;row-gap:2px}.pcard .kv.big>span:first-child{white-space:nowrap}.pcard .kv.big>.num{margin-left:auto}
 .pname{font-weight:700;margin-bottom:8px}
 .kv{display:flex;justify-content:space-between;gap:6px;font-size:13px;padding:3px 0}.kv span:first-child{color:var(--mut)}
 .kv.big{font-size:15px;font-weight:750;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}.kv.big span:first-child{color:var(--txt)}
@@ -318,3 +320,15 @@ fieldset.feed{border:1px solid rgba(var(--tint),.1);border-radius:var(--r-sm);pa
 .ann-late{border-color:var(--bad)!important;box-shadow:inset 3px 0 0 var(--bad)}
 .late-card{border-color:var(--bad);box-shadow:inset 3px 0 0 var(--bad)}.late-card h2{color:var(--bad)}
 .late-t{font-weight:650}.late-t .ic{display:inline-block;vertical-align:-2px}
+/* v18 : confirmation d'invitation (serveur affiché en clair) */
+.inv-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:10px 0}.inv-dl dt{color:var(--mut);font-size:13px}
+.inv-dl dd{margin:0;min-width:0}.inv-dl code,.warn-box code{overflow-wrap:anywhere;font-size:12.5px}
+.inv-confirm .btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}.warn-box .chk{font-weight:650;color:var(--txt)}
+.warn-box{border:1px solid var(--warn);border-radius:var(--r-sm,12px);padding:10px 12px;margin:10px 0;background:rgba(var(--tint),.04)}
+.warn-box b{color:var(--warn);display:flex;gap:6px;align-items:center}.warn-box p{margin:6px 0}
+/* v18 (B6) : le toast inactif est masqué (visibility) ; aucune animation d'opacité, donc jamais de texte
+   semi-transparent au contraste insuffisant pendant l'apparition ou la disparition */
+.toast{opacity:1;visibility:hidden;transform:translate(-50%,16px) scale(.97);transition:transform .2s var(--ease),visibility 0s linear .2s}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1);transition:transform .25s var(--ease),visibility 0s}
+@media (prefers-reduced-motion:reduce){.toast,.toast.show{transition:none}}
+.legend-l button{box-sizing:border-box} /* v18 : le bouton de légende ne dépasse plus de son cadre */

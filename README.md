@@ -34,9 +34,12 @@ Les données sont versionnées (actuellement **v15**) et migrées automatiquemen
 
 ## Tests
 ```bash
-node tests/test_store.js                 # migrations (toutes versions → v8), fusion, ISIN, impôt
-node tests/test_finance.js               # comptes, intérêts par quinzaines, extraction assurance
+node tests/test_store.js                 # migrations (toutes versions → v15), fusion, ISIN, impôt
+node tests/test_finance.js               # comptes, intérêts par quinzaines, extraction assurance, arrondis au centime
+node tests/test_plan.js                  # charges annuelles, crédits, patrimoine, rappels (plan.js)
+node tests/test_quality.js               # indicateur de qualité assurances / contrats
 python3 tests/test_check_rates.py        # script de vérification des taux
+bash tests/sql/run.sh                    # secure.sql sur un PostgreSQL local jetable (jamais sur le vrai projet)
 python3 tests/e2e/test_sync_deux_appareils.py   # Playwright : 2 appareils simulés en parallèle
 python3 tests/e2e/test_tableau_de_bord.py
 python3 tests/e2e/test_placements.py
@@ -44,7 +47,14 @@ python3 tests/e2e/test_conseils.py
 python3 tests/e2e/test_assurances.py     # pdf.js + OCR local, Storage simulé, repli local, 2 appareils, axe
 python3 tests/e2e/test_releves.py        # relevés fictifs BNP / Crédit Mutuel / Boursorama (PDF, CSV), OFX, QIF
 python3 tests/e2e/test_interets_bilans.py # horloge au 3/01 : intérêts à valider, bilan du mois, comptes 360/390/430 px
+python3 tests/e2e/test_checkup.py        # check-up global : 14 écrans × 320/390/1280 px × clair/sombre, axe
+python3 tests/e2e/test_xss.py            # aucune saisie (prénoms, banques, libellés, CSV) interprétée comme du HTML
+python3 tests/e2e/test_invitation.py     # lien d'invitation : serveur affiché, confirmation si projet différent
+python3 tests/e2e/test_largeur.py        # cartes par personne à 320/360/390 px, jamais coupées
+python3 tests/e2e/test_montants.py       # plafond, arrondi au centime, confirmation des gros montants
 ```
+Tous les autres `tests/e2e/test_*.py` se lancent de la même façon (chacun démarre son serveur local sur un port dédié et bloque tout
+réseau externe : Supabase est simulé par `tests/e2e/fake_supabase.py`, avec des données fictives).
 Les documents de test (`tests/fixtures/`) sont fictifs et générés par `tests/fixtures/generer_documents_fictifs.py`.
 
 ## Tester en local
@@ -74,8 +84,18 @@ python3 -m http.server 8000
 
 ## Structure
 ```
-index.html  style.css  store.js  finance.js  accounts.js  insurance.js  interests.js  reports.js  statements.js  quality.js  charts.js  insights.js  debts.js  security.js  plan.js  v15.js  storage.js  app.js
-manifest-v2.webmanifest  sw.js  icons/  vendor/ (qrcode, pdf.js, tesseract.js + français)  supabase/schema.sql  supabase/storage.sql  supabase/secure.sql
+index.html  style.css  manifest-v2.webmanifest  sw.js  rates.json  market.json
+store.js       données, migrations, fusion champ par champ (synchro sans perte)
+finance.js     calculs purs : intérêts, comptes, relevés, assurances, arrondis au centime
+accounts.js  insurance.js  interests.js  reports.js  statements.js  quality.js  charts.js  insights.js  debts.js
+security.js    synchro sécurisée (RPC), changement de code, invitation
+plan.js        calculs purs : charges annuelles, crédits, patrimoine, rappels
+v15.js         écrans charges annuelles, crédits, patrimoine, bilan annuel, rappels
+storage.js     documents d'assurance (Supabase Storage privé + repli local)
+app.js         écrans principaux, navigation, saisie
+icons/  vendor/ (qrcode, pdf.js, tesseract.js + français)
+supabase/schema.sql  supabase/storage.sql  supabase/secure.sql
+scripts/check_rates.py  .github/workflows/taux.yml  tests/ (unitaires, sql/, e2e/, fixtures/)
 ```
 
 ## v4 — Enveloppes à valorisation globale (format de données v6)
@@ -170,6 +190,9 @@ Après : accès uniquement via les fonctions `get_space` / `save_space` / `sync_
 - Thème clair / sombre (automatique ou manuel, Réglages › Affichage).
 - Données vierges sans informations personnelles ; la fusion ne remplace jamais une valeur réelle par une valeur par défaut.
 
+## v14 — Effort mensuel par objectif
+- Effort mensuel nécessaire par personne pour atteindre chaque objectif à sa date, et total comparé à l’épargne actuelle.
+
 ## v15 — planification et sécurité des données
 
 - **Charges annuelles lissées** (Budget › Charges) : montant, mois d’échéance, part de chacun ; montant à provisionner ce mois-ci = reste ÷ mois restants, suivi de la provision, « Marquer payée » relance l’année suivante. **v16** : une échéance passée et non marquée payée reste « en retard » (carte d’alerte sur l’Accueil, rappel) jusqu’à « Marquer payée » ; plus de bascule silencieuse ni de « prête » périmé ; champ facultatif « Dernière année payée ». Champ `since` (mois de suivi) ajouté par migration additive (v15 des données).
@@ -181,6 +204,11 @@ Après : accès uniquement via les fonctions `get_space` / `save_space` / `sync_
 - **Sauvegarde** (Réglages) : export JSON avec empreinte SHA-256 et comptages, CSV étendu ; restauration avec vérification d’intégrité, aperçu et confirmation, **ajout seulement** (rien d’existant n’est modifié ; les éléments supprimés depuis restent supprimés sauf case cochée).
 - **Rappels** (Réglages, propres à l’appareil) : épargne du mois, valorisations, échéances d’objectifs, charges annuelles, fin de crédit ; carte sur l’Accueil et notification facultative à l’ouverture. Sans serveur de push : rien n’arrive quand l’appli est fermée.
 - Données v14 (migration additive : listes `annuals`, `loans`, `networth`, `subsoff`). Calculs purs dans `plan.js` (tests `tests/test_plan.js`), interface dans `v15.js`.
+
+## v16 — Charges annuelles en retard, patrimoine automatique
+- Charges annuelles en retard : alerte sur l’Accueil, rappel, bouton « Marquer payée ».
+- Instantané mensuel du patrimoine créé automatiquement ; Dépenses ouvertes sur le mois courant ; qrcode.js chargé à la demande.
+- Données v15 (champ `since` sur les charges annuelles, migration additive). Service worker `budget-couple-v28`.
 
 ## v17 — correctifs du check-up
 
@@ -194,3 +222,16 @@ Après : accès uniquement via les fonctions `get_space` / `save_space` / `sync_
 - **Erreur 403** : en mode sécurisé, le message pointe vers `secure.sql` et ne demande plus de ré-exécuter `schema.sql`.
 - **Export CSV global** : la colonne des dépenses est « payé par » (le payeur), comme l’export Dépenses.
 - Service worker `budget-couple-v29`.
+
+## v18 — sécurité et finitions (audit du 28/11/2026)
+- **Injection HTML** : tous les textes saisis (prénoms, banques, libellés, objectifs, assurances, relevés importés) sont échappés,
+  y compris dans les puces de choix et les conseils. Test `tests/e2e/test_xss.py` sur 14 écrans et les feuilles de saisie.
+- **Lien d’invitation** : une feuille « Rejoindre un espace » affiche l’adresse du serveur Supabase et le code masqué ; si l’appareil
+  est déjà relié à un autre projet, il faut cocher « Je reconnais ce serveur Supabase » avant de rejoindre.
+- **Petits écrans** : sous 360 px, les cartes par personne passent sur une colonne (plus de carte coupée à 320 px).
+- **Toast** : masqué (visibility) quand il est inactif, sans fondu d’opacité ; plus d’alerte de contraste pendant sa disparition.
+- **Montants** : arrondis au centime à la saisie et à l’affichage (mêmes chiffres dans Charges et Revenus, parts dont la somme
+  retombe sur le total) ; plafond 100 000 000 € ; confirmation au-delà de 10 000 € pour une dépense ou un revenu ;
+  répartition automatique de l’épargne au centime exact (plus de centime créé).
+- Libellé « capital restant dû fin <mois> ». Aucune migration de données.
+- Service worker `budget-couple-v30`.

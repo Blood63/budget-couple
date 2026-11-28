@@ -58,7 +58,10 @@ try:
 
   # 3) Appareil vierge qui rejoint par lien : n'écrase pas prénoms/réglages
   link=A.evaluate('inviteLink()');h=link.split('#',1)[1]
-  E=dev('E',F,'p2',cfg=None,wait=False,hash='#'+h);E.wait_for_function("document.querySelector('#syncState').textContent.includes('✓')",timeout=8000)
+  E=dev('E',F,'p2',cfg=None,wait=False,hash='#'+h)
+  # v18 : la feuille « Rejoindre un espace » remplace confirm() ; on rejoint explicitement
+  E.wait_for_selector('#invOk',state='visible');assert 'Serveur Supabase' in E.locator('#fInvite').inner_text();E.click('#invOk')
+  E.wait_for_function("document.querySelector('#syncState').textContent.includes('✓')",timeout=8000)
   d=st(E);assert d['names']=={'p1':'Alice','p2':'Bruno'} and d['births']['p1']=='1990-01-02' and d['ratio']==55,(d['names'],d['ratio'])
   assert F.row['data']['names']=={'p1':'Alice','p2':'Bruno'} and F.row['data']['births']['p2']=='1991-03-04';print('appareil vierge OK');E.context.close()
 
