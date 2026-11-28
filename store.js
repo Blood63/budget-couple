@@ -1,6 +1,6 @@
 'use strict';
 /* Budget Couple — modèle de données, migrations et fusion (fonctions pures, testables). */
-const DATA_VERSION=15;
+const DATA_VERSION=16;
 const LISTS=['months','goals','fixed','misc','placements','incomes','settlements','positions','valuations','dismissed','accounts','insurances','interests','movements','reports','imports','catrules','debts','annuals','loans','networth','subsoff'];
 const SCAL=['names','ratio','transfer','reminderDay','births','tax','notify','catBudget'];
 const CAT_FIXED=[['logement','Logement'],['energie','Énergie'],['transport','Transport'],['assurance','Assurances'],['abonnement','Abonnements'],['credit','Crédit'],['sante','Santé'],['autre','Autre']];
@@ -8,7 +8,8 @@ const CAT_MISC=[['courses','Courses'],['resto','Restaurants'],['loisirs','Loisir
 /* v13 : aucune donnée personnelle par défaut (nouveaux espaces vides) */
 const NAMES0={p1:'Personne 1',p2:'Personne 2'},BIRTHS={p1:'',p2:''},TAX0={mode:'separe',children:0,childOf:'p1'};
 const blankData=()=>({debts:[],annuals:[],loans:[],networth:[],subsoff:[],imports:[],catrules:[],accounts:[],insurances:[],interests:[],movements:[],reports:[],notify:{reports:false},births:{...BIRTHS},tax:{...TAX0},dismissed:[],version:DATA_VERSION,names:{...NAMES0},catBudget:{},ratio:50,months:[],goals:[],fixed:[],transfer:{from:'p2',amount:0,label:''},reminderDay:1,
-  budget:{},misc:[],placements:[],incomes:[],settlements:[],deleted:{},su:{},budgetU:{},history:[],updated:0});
+  budget:{},misc:[],placements:[],incomes:[],settlements:[],deleted:{},su:{},suk:{},
+  budgetU:{},history:[],updated:0,tombCut:0});
 /* Migrations : chaque étape prend les données de la version précédente.
    v1 (sans version)/v2 → v3 : charges avec split (% payé par la personne 1), revenus.
    v3 → v4 : horodatage par élément (u, c), suppressions (tombstones), catégories, payeur réel/bénéficiaire, historique. */
@@ -59,13 +60,23 @@ const MIGRATIONS={
   13:d=>{if(!d.catBudget||typeof d.catBudget!=='object'||Array.isArray(d.catBudget))d.catBudget={};return d},
   14:d=>{['annuals','loans','networth','subsoff'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});return d},
   /* v15 : mois de suivi des charges annuelles (permet l'état « en retard ») — additif, jamais d'écrasement */
+  /* v16 : horodatage par sous-clé des réglages (suk = {'names.p1': t, …}) — additif */
+  /* v16 : horodatage par sous-clé (suk). Table créée si besoin ; les sous-clés manquantes
+     reprennent su[k] (additif : aucune valeur réelle n'est créée ni écrasée). */
+  16:d=>{if(!d.suk||typeof d.suk!=='object'||Array.isArray(d.suk))d.suk={};
+    const seed=(k,obj)=>{const t=+(d.su&&d.su[k])||0;if(!t||!obj||typeof obj!=='object'||Array.isArray(obj))return;
+      Object.keys(obj).forEach(s=>{const q=k+'.'+s;if(!(q in d.suk))d.suk[q]=t})};
+    ['names','births','tax','notify','transfer','catBudget'].forEach(k=>seed(k,d[k]));return d},
   15:d=>{const t=new Date(),m=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');(d.annuals||[]).forEach(a=>{if(a&&!a.since)a.since=m});return d}
 };
 function migrateData(raw){
   let d=JSON.parse(JSON.stringify(raw||{}));const v=d.version||1;
   for(let t=v+1;t<=DATA_VERSION;t++)if(MIGRATIONS[t])d=MIGRATIONS[t](d);
   const b=blankData();d=Object.assign(b,d);d.names=Object.assign(blankData().names,d.names);d.version=Math.max(DATA_VERSION,v);
-  LISTS.forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});['deleted','su','budgetU','budget'].forEach(k=>{if(!d[k]||typeof d[k]!=='object')d[k]={}});if(!Array.isArray(d.history))d.history=[];
+  LISTS.forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
+  ['deleted','su','suk','budgetU','budget'].forEach(k=>{if(!d[k]||typeof d[k]!=='object')d[k]={}});
+  if(!Array.isArray(d.history))d.history=[];
+  if(typeof d.tombCut!=='number'||d.tombCut<0)d.tombCut=0;
   d.fixed.forEach(f=>f.payer=f.split>=100?'p1':f.split<=0?'p2':'common'); // compatibilité anciennes versions
   d.misc.forEach(m=>{if(!m.payer)m.payer=m.for==='p1'?'p1':m.for==='p2'?'p2':'common'});
   return d;
@@ -89,11 +100,64 @@ function stamp(d,snap,now,me){
     if(!p){x.u=now;x.by=me||null;if(x.c===undefined)x.c=now+i/1000;H('add',l,itemLabel(l,x))}
     else if(p.sig!==sig(x)){x.u=now;x.by=me||null;x.fu=Object.assign({},x.fu);new Set([...Object.keys(x),...Object.keys(p.obj)]).forEach(f=>{if(!META.has(f)&&JSON.stringify(x[f])!==JSON.stringify(p.obj[f]))x.fu[f]=now});H('edit',l,itemLabel(l,x))}}));
   Object.keys(snap).forEach(k=>{const [l,id]=k.split('\u0001');if(LISTS.includes(l)&&!seen.has(k)){d.deleted[id]=now;H('del',l,snap[k].label)}});
-  SCAL.forEach(k=>{if(!snap['$'+k]||snap['$'+k].sig!==JSON.stringify(d[k])){if(snap['$'+k]){d.su[k]=now;H('edit',k,k)}}});
+  SCAL.forEach(k=>{if(!snap['$'+k]||snap['$'+k].sig!==JSON.stringify(d[k])){if(snap['$'+k]){d.su[k]=now;H('edit',k,k);
+    // v18 : réglage objet (prénoms, plafonds…) → on horodate aussi chaque sous-clé modifiée
+    const o=JSON.parse(snap['$'+k].sig||'null'),n=d[k];
+    if(isObj(o)&&isObj(n)){if(!isObj(d.suk))d.suk={};
+      new Set([...Object.keys(o),...Object.keys(n)]).forEach(s=>{
+        if(JSON.stringify(o[s])!==JSON.stringify(n[s]))d.suk[k+'.'+s]=now});
+      d.suk=sortKeys(d.suk)}}}});
   Object.keys(d.budget).forEach(m=>{const p=snap['b\u0001'+m];if(!p||p.sig!==String(d.budget[m])){d.budgetU[m]=now;H('edit','budget',m)}});
   if(hist.length){d.history=hist.concat(d.history).slice(0,500);d.updated=now}
   return hist.length;
 }
+/* ---------- v18 : horloge logique (B3), réglages par sous-clé (B4), purge des tombstones (S5) ---------- */
+const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+/* Clés triées : forme canonique stable (comparaisons canon() entre appareils) */
+const sortKeys=o=>Object.fromEntries(Object.entries(o||{}).sort(([x],[y])=>x<y?-1:x>y?1:0));
+/* Plus grand horodatage connu dans les données (éléments, champs, suppressions, réglages, budgets) */
+function maxTs(d){let m=+d.updated||0;const up=t=>{t=+t||0;if(t>m)m=t};
+  LISTS.forEach(l=>(d[l]||[]).forEach(x=>{up(x.u);if(x.fu)for(const k in x.fu)up(x.fu[k])}));
+  [d.deleted,d.su,d.suk,d.budgetU].forEach(o=>{if(isObj(o))for(const k in o)up(o[k])});return m}
+/* Horodatage d'une modification : jamais inférieur à ce que l'appareil a déjà vu (+1 ms).
+   Un téléphone dont l'horloge retarde ne perd plus ses modifications. */
+/* lastSeenTs est le max persisté dans le document (maxTs). nextTs = max(horloge, lastSeen+1).
+   Si un horodatage distant dépasse l'horloge de plus de 24 h, on reste monotone et futureSkew()
+   permet d'afficher un avertissement non bloquant dans Réglages. */
+const SKEW_WARN=864e5;
+const nextTs=(d,now)=>Math.max(Math.floor(+now||0),maxTs(d)+1);
+const futureSkew=(d,now)=>{const m=maxTs(d),n=+now||Date.now();return m>n+SKEW_WARN?m-n:0};
+/* Horodatage effectif d'une sous-clé d'un réglage objet sur un côté de la fusion.
+   Si su[k] dépasse toutes les sous-clés, l'objet a été réécrit en bloc (ancienne version de l'appli ou données
+   antérieures à v16) : toutes ses sous-clés prennent alors su[k]. */
+function subTs(x,k,s){const su=+(x.su?.[k])||0,pre=k+'.',own=+(x.suk?.[pre+s])||0;let mx=0;
+  if(isObj(x.suk))for(const q in x.suk)if(q.startsWith(pre))mx=Math.max(mx,+x.suk[q]||0);
+  return su>mx?Math.max(own,su):own}
+/* Fusion clé par clé d'un réglage objet : la sous-clé la plus récente gagne ; à égalité, une valeur réelle
+   l'emporte toujours sur une valeur vide ou par défaut. */
+function mergeKeys(r,a,b,k,B0){const A=a[k],B=b[k],o={},def=B0[k]||{};let su=Math.max(+(a.su?.[k])||0,+(b.su?.[k])||0);
+  const empty=(s,v)=>v===undefined||v===null||v===''||JSON.stringify(v)===JSON.stringify(def[s]);
+  new Set([...Object.keys(A),...Object.keys(B)]).forEach(s=>{const ta=subTs(a,k,s),tb=subTs(b,k,s),va=A[s],vb=B[s];
+    let w;if(tb>ta)w='b';else if(ta>tb)w='a';
+    else{const ea=empty(s,va),eb=empty(s,vb);
+      w=ea&&!eb?'b':eb&&!ea?'a':JSON.stringify(vb??null)>JSON.stringify(va??null)?'b':'a'}
+    const v=w==='b'?vb:va;if(v!==undefined)o[s]=JSON.parse(JSON.stringify(v));
+    const t=Math.max(ta,tb);if(t&&(a.suk?.[k+'.'+s]||b.suk?.[k+'.'+s]))r.suk[k+'.'+s]=t});
+  r[k]=o;if(su)r.su[k]=su}
+/* Limite de conservation des suppressions : 365 jours.
+   tombCut (stocké dans le document) est la coupe déjà appliquée : un appareil hors ligne plus
+   d'un an ne peut pas ressusciter un élément dont la pierre tombale a été purgée. Inversement,
+   une saisie jamais synchronisée et plus vieille que la coupe de l'autre appareil peut être
+   écartée — d'où l'intérêt de laisser la synchro se faire régulièrement. */
+const TOMB_DAYS=365,tombstoneCutoff=now=>now-TOMB_DAYS*864e5;
+/* Retire les tombstones plus vieilles que la limite et avance tombCut. Aucun élément vivant
+   n'est touché. À n'appeler que lors d'une sauvegarde / synchro saine (pas à l'ouverture d'un
+   très vieux fichier). */
+function purgeTombstones(d,now){const cut=tombstoneCutoff(now);let n=0;
+  if(isObj(d.deleted))for(const id of Object.keys(d.deleted))if(+d.deleted[id]<cut){delete d.deleted[id];n++}
+  d.tombCut=Math.max(+d.tombCut||0,cut);return n}
+/* Un élément absent d'un côté dont la coupe dépasse son horodatage a été supprimé puis purgé. */
+const purgedBy=(side,x)=>!side.list.has(x.id)&&(+side.cut||0)>(+x.u||0);
 /* Fusion par élément : le plus récent gagne par id ; une suppression plus récente que l'élément le retire. Commutative. */
 function mergeData(a,b){
   const r=JSON.parse(JSON.stringify(a));r.deleted={...a.deleted};
@@ -106,14 +170,24 @@ function mergeData(a,b){
     new Set([...Object.keys(x),...Object.keys(y)]).forEach(f=>{if(META.has(f))return;const to=ft(o,f),tb=ft(base,f);
       if(to>tb){if(f in o)r[f]=JSON.parse(JSON.stringify(o[f]));else delete r[f];r.fu[f]=to}});
     r.u=Math.max(x.u||0,y.u||0);if(!Object.keys(r.fu).length)delete r.fu;return r};
+  r.tombCut=Math.max(+a.tombCut||0,+b.tombCut||0);
   LISTS.forEach(l=>{const m=new Map();(a[l]||[]).concat(b[l]||[]).forEach(x=>m.set(x.id,pick(m.get(x.id),x)));
-    r[l]=[...m.values()].filter(x=>!(r.deleted[x.id]>=x.u)).sort((x,y)=>(x.c??0)-(y.c??0)||(x.id<y.id?-1:1))});
+    const A={list:new Set((a[l]||[]).map(x=>x.id)),cut:a.tombCut},
+      B={list:new Set((b[l]||[]).map(x=>x.id)),cut:b.tombCut};
+    r[l]=[...m.values()].filter(x=>!(r.deleted[x.id]>=x.u)&&!purgedBy(A,x)&&!purgedBy(B,x))
+      .sort((x,y)=>(x.c??0)-(y.c??0)||(x.id<y.id?-1:1))});
+  if(isObj(r.deleted))for(const id of Object.keys(r.deleted))if(+r.deleted[id]<r.tombCut)delete r.deleted[id];
   // À horodatage égal, une valeur par défaut (appareil qui vient de rejoindre) ne remplace jamais une valeur réelle ; un champ absent non plus.
   const B0=blankData(),isDef=(k,v)=>v===undefined||v===null||JSON.stringify(v)===JSON.stringify(B0[k]);
-  r.su={...a.su};SCAL.forEach(k=>{const ta=a.su?.[k]||0,tb=b.su?.[k]||0,da=isDef(k,a[k]),db=isDef(k,b[k]);
-    if(b[k]===undefined)return;if(tb>ta||(tb===ta&&(da&&!db||da===db&&JSON.stringify(b[k])>JSON.stringify(a[k])))){r[k]=JSON.parse(JSON.stringify(b[k]));r.su[k]=tb}});
+  r.su={...a.su};r.suk={...(a.suk||{})};
+  SCAL.forEach(k=>{const ta=a.su?.[k]||0,tb=b.su?.[k]||0,da=isDef(k,a[k]),db=isDef(k,b[k]);
+    if(b[k]===undefined)return;
+    if(isObj(a[k])&&isObj(b[k])){mergeKeys(r,a,b,k,B0);return}
+    if(tb>ta||(tb===ta&&(da&&!db||da===db&&JSON.stringify(b[k])>JSON.stringify(a[k])))){
+      r[k]=JSON.parse(JSON.stringify(b[k]));r.su[k]=tb}});
   r.budget={...a.budget};r.budgetU={...a.budgetU};Object.keys(b.budget||{}).forEach(mo=>{const ta=a.budgetU?.[mo]||0,tb=b.budgetU?.[mo]||0;if(!(mo in a.budget)||tb>ta||(tb===ta&&b.budget[mo]>a.budget[mo])){r.budget[mo]=b.budget[mo];r.budgetU[mo]=tb}});
   const hm=new Map();(a.history||[]).concat(b.history||[]).forEach(h=>hm.set(h.id,h));r.history=[...hm.values()].sort((x,y)=>y.t-x.t||(x.id<y.id?-1:1)).slice(0,500);
+  r.suk=sortKeys(r.suk);
   r.updated=Math.max(a.updated||0,b.updated||0);r.version=Math.max(a.version||0,b.version||0);
   return r;
 }
@@ -133,4 +207,6 @@ function irCompute(R,base,children,P){R=Math.max(0,R);const parts=base+childPart
 function taxEstimate(inc,tax,P){const R=k=>Math.max(0,inc[k].sal-proDeduct(inc[k].sal,P))+inc[k].other,n=+tax.children||0,co=tax.childOf||'p1';
   const sep={p1:irCompute(R('p1'),1,co==='p1'?n:0,P),p2:irCompute(R('p2'),1,co==='p2'?n:0,P)};sep.total=sep.p1.net+sep.p2.net;
   const com=irCompute(R('p1')+R('p2'),2,n,P);return{sep,com,diff:sep.total-com.net,net:{p1:R('p1'),p2:R('p2')}}}
-if(typeof module!=='undefined')module.exports={ACC_ID,irCompute,taxEstimate,proDeduct,isinValid,DATA_VERSION,LISTS,migrateData,mergeData,stamp,snapshot,canon,blankData};
+if(typeof module!=='undefined')module.exports={maxTs,nextTs,futureSkew,SKEW_WARN,subTs,
+  purgeTombstones,tombstoneCutoff,TOMB_DAYS,ACC_ID,irCompute,taxEstimate,proDeduct,isinValid,
+  DATA_VERSION,LISTS,migrateData,mergeData,stamp,snapshot,canon,blankData};

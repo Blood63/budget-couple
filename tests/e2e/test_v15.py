@@ -34,7 +34,7 @@ try:
     return pg
   data=lambda pg:pg.evaluate('JSON.parse(localStorage.getItem("budget-couple-data"))')
   pg=dev()
-  d=data(pg);assert d['version']==15 and all(d[k]==[] or k=='networth' for k in ['annuals','loans','subsoff']),d['version']
+  d=data(pg);assert d['version']==16 and all(d[k]==[] or k=='networth' for k in ['annuals','loans','subsoff']),d['version']
   assert len(d['misc'])==len(MISC) and d['fixed'][0]['amount']==800 and d['names']['p1']=='Alice','migration v13→v14 sans perte'
   assert pg.locator('#view .acts>*, #view > .card.act').count()<=3
   # ---------- 1) Charges annuelles ----------

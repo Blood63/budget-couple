@@ -90,8 +90,13 @@ try:
   B.goto(URL+'#join='+nw);B.wait_for_function("cfg.space.startsWith('bc-')&&document.querySelector('#syncState').textContent.includes('✓')",timeout=8000)
   assert any(x['id']=='b2' for x in F.rows[nw]['data']['misc']) and B.evaluate('!spaceMoved');print('autre appareil rejoint par code seul OK, aucune perte')
   # vider l'ancien espace (seulement si tout est présent)
-  A.evaluate("pullRemote()");A.wait_for_timeout(600);A.evaluate("go('reglages')");A.wait_for_timeout(200);A.click('#clearOld');A.wait_for_timeout(1200)
+  A.evaluate("pullRemote()");A.wait_for_timeout(600);A.evaluate("go('reglages')");A.wait_for_timeout(200)
+  # v18 (B5) : suppression des documents refusée → rien n'est vidé, on peut réessayer
+  F.deny_delete=True;A.click('#clearOld');A.wait_for_timeout(1500)
+  assert not F.rows['__main__']['data'].get('emptied') and oldPath in F.objects and A.locator('#clearOld').count()==1
+  F.deny_delete=False;A.evaluate("go('reglages')");A.wait_for_timeout(200);A.click('#clearOld');A.wait_for_timeout(1500)
   od=F.rows['__main__']['data'];assert od.get('emptied') and od.get('moved') and A.locator('#clearOld').count()==0,od
+  assert oldPath not in F.objects and np in F.objects,'ancien document supprimé, nouveau conservé';print('documents de l’ancien espace supprimés OK')
   assert len(F.rows[nw]['data']['misc'])==5;print('ancien espace vidé après vérification OK')
 
   # 6) Plafonds par catégorie + accueil allégé

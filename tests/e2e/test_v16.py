@@ -73,7 +73,7 @@ try:
   # ===== 2) migration additive v14 : since ajouté au chargement, rien d'écrasé ; en retard seulement après l'échéance suivante =====
   s14=json.loads(json.dumps(BASE));s14['version']=14;[a.pop('since') for a in s14['annuals']];s14['annuals'][0]['month']=11;s14['annuals'][0]['paidYear']=2025
   pg=dev('2026-11-10T10:00:00+01:00',seed=s14);d=data(pg);print('MIGRÉ',d['version'],[(a['id'],a.get('since'),a.get('paidYear'),a['saved']) for a in d['annuals']])
-  assert d['version']==15 and all(a['since']=='2026-11' for a in d['annuals']) and d['annuals'][0]['paidYear']==2025 and d['annuals'][0]['saved']==480
+  assert d['version']==16 and all(a['since']=='2026-11' for a in d['annuals']) and d['annuals'][0]['paidYear']==2025 and d['annuals'][0]['saved']==480
   assert pg.locator('#annLate').count()==0 or 'Taxe fictive' in norm(pg.inner_text('#annLate'))  # novembre 2026 = échéance 2026 jamais payée (paidYear 2025) → à payer, donc légitimement signalée seulement si passée
   pg.context.close()
   # ===== 3) snapshot patrimoine automatique, 2 appareils, non secure puis secure =====
