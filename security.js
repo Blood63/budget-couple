@@ -89,3 +89,31 @@ applyTheme();
 /* Portrait uniquement sur téléphone (plus petit côté < 600 px), seulement là où le navigateur l'autorise (appli installée Android) */
 (function lockPhonePortrait(){try{const phone=Math.min(screen.width,screen.height)<600,standalone=matchMedia('(display-mode: standalone)').matches;
   if(phone&&standalone&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('portrait').catch(()=>{})}catch{}})();
+
+/* ---------- Invitation reçue : confirmation explicite du serveur Supabase (lot 1.2, risque S3) ----------
+   Un lien #invite= peut contenir n'importe quelle adresse de projet : on l'affiche en clair, et si elle diffère
+   du projet déjà configuré, une case « Je reconnais ce serveur » (décochée) doit être cochée
+   avant de rejoindre. */
+function sbHost(u){try{return new URL(u).host}catch{return String(u||'')}}
+function inviteSheet(c,onOk){
+  const cur=cfg.url?sbHost(cfg.url):'',host=sbHost(c.url),diff=!!cur&&cur!==host;
+  const code=c.space.length>8?c.space.slice(0,4)+'…'+c.space.slice(-4):c.space;
+  const warn=diff?`<div class="warn-box" role="alert"><b>${ic('alert',16)} Serveur différent de celui configuré</b>
+     <p>Cet appareil est relié à <code id="invCur"></code>.
+     En acceptant, vos données seront envoyées vers un autre serveur.
+     N’acceptez que si votre partenaire vous a envoyé ce lien lui-même.</p>
+     <label class="chk"><input type="checkbox" id="invAck"> Je reconnais ce serveur Supabase</label></div>`
+    :cur?'':`<p class="mut">Vérifiez que cette adresse est bien celle de votre projet Supabase.</p>`;
+  openSheet('Rejoindre un espace',`<form id="fInvite" class="inv-confirm">
+   <p>Les données de cet espace seront synchronisées sur cet appareil,
+   et vos données locales y seront fusionnées.</p>
+   <dl class="inv-dl"><dt>Serveur Supabase</dt><dd><code id="invHost"></code></dd>
+   <dt>Code d’espace</dt><dd><code id="invCode"></code></dd></dl>
+   ${warn}
+   <div class="f2"><button type="button" class="btn ghost" id="invNo">Annuler</button>
+   <button class="btn" id="invOk" ${diff?'disabled':''}>Rejoindre</button></div></form>`,()=>{
+    $('#invHost').textContent=host;$('#invCode').textContent=code;if(diff)$('#invCur').textContent=cur;
+    on('#invAck','change',e=>{$('#invOk').disabled=!e.target.checked});on('#invNo','click',()=>closeSheet());
+    $('#fInvite').addEventListener('submit',e=>{e.preventDefault();if(diff&&!$('#invAck').checked)return;
+      closeSheet();onOk()})});
+}

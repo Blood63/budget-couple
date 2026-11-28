@@ -128,3 +128,29 @@ console.log('OK finance');
  a.deepStrictEqual(F.nextChargeInDays(5,5,31),{day:5,inDays:0});
  a.equal(F.clampDay(31,28),28);a.equal(F.clampDay(0,28),1);
  console.log('prélèvements mois courts OK')}
+// v18 : arrondis au centime (B7, B8, B12)
+{const {roundCents:rc,splitCents,allocCents,amountCheck}=F;
+ a.equal(rc(667.995),668);a.equal(rc(-667.995),-668);a.equal(rc(0.005),0.01);a.equal(rc(-0.005),-0.01);a.equal(rc(1.005),1.01);
+ a.ok(Object.is(rc(-0.004),0),'jamais de −0');a.equal(rc('abc'),0);a.equal(rc(Infinity),0);a.equal(rc(99999999999),99999999999);
+ // charge de 34,99 € partagée 50/50 + loyer 950 € à 55 % + 78,40/2 + 88,80 pour p1 → 667,995
+ const fixed=[{amount:950,split:55},{amount:78.4,split:50},{amount:34.99,split:50},{amount:88.8,split:100},{amount:52,split:0}];
+ const tot=fixed.reduce((s,f)=>s+f.amount,0),p1=fixed.reduce((s,f)=>s+f.amount*f.split/100,0);
+ const sp=splitCents(tot,p1);a.equal(sp.p1,668);a.equal(sp.p2,536.19);a.equal(rc(sp.p1+sp.p2),rc(tot),'somme des parts = total');
+ a.deepStrictEqual(splitCents(34.99,34.99/2),{p1:17.5,p2:17.49});
+ // 300,00 € sur 3 objectifs : jamais de centime créé
+ const r=allocCents(30000,[{id:'g1',cap:999999,w:64.97},{id:'g2',cap:999999,w:109},{id:'g3',cap:999999,w:126.04}]);
+ a.equal(r.alloc.g1+r.alloc.g2+r.alloc.g3,30000);a.equal(r.left,0);
+ const eq=allocCents(10000,[{id:'a',cap:1e9,w:1},{id:'b',cap:1e9,w:1},{id:'c',cap:1e9,w:1}]);
+ a.deepStrictEqual(eq.alloc,{a:3334,b:3333,c:3333});
+ const cap=allocCents(10000,[{id:'a',cap:1500,w:5},{id:'b',cap:1e9,w:1}]);a.deepStrictEqual(cap,{alloc:{a:1500,b:8500},left:0});
+ const over=allocCents(10000,[{id:'a',cap:2000,w:1},{id:'b',cap:3000,w:1}]);a.deepStrictEqual(over,{alloc:{a:2000,b:3000},left:5000});
+ a.deepStrictEqual(allocCents(-500,[{id:'a',cap:100,w:1}]),{alloc:{a:0},left:0});a.deepStrictEqual(allocCents(1,[]),{alloc:{},left:1});
+ for(let n=0;n<300;n++){const k=1+n%5,its=[...Array(k)].map((_,i)=>({id:'x'+i,cap:1+((n*7919+i*104729)%50000),w:0.1+((n*31+i*17)%97)}));
+  const T=(n*12345)%200000,o=allocCents(T,its),s=Object.values(o.alloc).reduce((x,y)=>x+y,0);
+  a.equal(s+o.left,T,'conservation');its.forEach(i=>a.ok(o.alloc[i.id]<=i.cap&&Number.isInteger(o.alloc[i.id])))}
+ // saisie
+ a.deepStrictEqual(amountCheck('667,995'),{ok:true,value:668});a.deepStrictEqual(amountCheck('0,005'),{ok:true,value:0.01});
+ a.ok(!amountCheck('99999999999').ok);a.ok(!amountCheck('1e400').ok);a.ok(amountCheck('100000000').ok);a.ok(!amountCheck('100000000,01').ok);
+ a.deepStrictEqual(amountCheck(''),{ok:true,value:null});a.ok(Number.isNaN(amountCheck('12abc').value));
+ a.deepStrictEqual(amountCheck('1 234,5'),{ok:true,value:1234.5});a.deepStrictEqual(amountCheck('-42,10'),{ok:true,value:-42.1});
+ console.log('arrondis au centime OK')}

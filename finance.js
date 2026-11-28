@@ -324,4 +324,34 @@ function goalMonthlyNeeds(items,cm){
     if(st.includes('late'))late.push(g.id);if(st.includes('nodate'))nodate.push(g.id);
     return{id:g.id,months:d?Math.max(1,mo):null,overdue:!!d&&mo<0,per}});
   return{goals,total:{p1:tot.p1/100,p2:tot.p2/100},late,nodate}}
-if(typeof module!=='undefined')module.exports={goalMonthlyNeeds,localIso,localMonth,clampDay,nextChargeInDays,safeToSpend,categoryCaps,savingsScenarios,fiveYearProjection,goalShares,goalPct,gradeOf,insQuality,contractQuality,feeCost10,frAmount,anyDate,parseCSV,parseOFX,parseQIF,parseStatementLines,parseStatementText,normLabel,merchantKey,labelSim,opHash,guessCategory,classifyOp,accountEvents,accountForecast,accOfOwner,miscAccount,livretInterest,rateOn,scheduled,insuranceExtract,frDateToIso,cancelInfo,nextDue,LIVRETS_I,HAMON_TYPES};
+/* ---------- v18 : arrondis au centime (B7, B8, B12) ---------- */
+/* Arrondi symétrique au centime : 667,995 → 668,00 ; −667,995 → −668,00 ; jamais de −0.
+   toPrecision(12) absorbe l'erreur binaire (667.995*100 = 66799.49999…). */
+function roundCents(x){const v=+x;if(!isFinite(v))return 0;const c=Math.round(+(Math.abs(v)*100).toPrecision(12));
+  return c===0?0:Math.sign(v)*c/100}
+/* Parts de deux personnes qui retombent toujours sur le total au centime : la part 1 est arrondie,
+   la part 2 est le complément du total arrondi. */
+function splitCents(total,part1){const t=roundCents(total),a=roundCents(part1);return{p1:a,p2:roundCents(t-a)}}
+/* Répartit "total" centimes entre des postes plafonnés {id,cap (centimes),w (poids)} au prorata des poids.
+   Un poste dont la part atteint son plafond est servi en entier, puis on recommence avec le reste.
+   Sinon : parties entières puis centimes restants aux plus grands restes (méthode de Hamilton).
+   La somme distribuée + left = total, exactement. */
+function allocCents(total,items){const out={};items.forEach(i=>{out[i.id]=0});
+  let left=Math.max(0,Math.round(+total||0)),open=items.filter(i=>i.cap>0&&i.w>0);
+  while(left>0&&open.length){const W=open.reduce((s,i)=>s+i.w,0),full=open.filter(i=>left*i.w/W>=i.cap);
+    if(full.length){full.forEach(i=>{out[i.id]=i.cap;left-=i.cap});open=open.filter(i=>!full.includes(i));continue}
+    const raw=open.map(i=>left*i.w/W),fl=raw.map(Math.floor);let rest=left-fl.reduce((a,b)=>a+b,0);
+    open.forEach((i,j)=>{out[i.id]+=fl[j]});
+    const ord=raw.map((r,j)=>[r-fl[j],j]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+    for(const [,j] of ord){if(rest<=0)break;if(out[open[j].id]<open[j].cap){out[open[j].id]++;rest--}}
+    left=rest;break}
+  return{alloc:out,left}}
+/* Contrôle d'un montant saisi : vide → null ;
+   illisible → laissé aux validations existantes (ok:true, value:NaN) ;
+   infini ou au-delà de max (100 000 000 € par défaut) → refusé ; sinon arrondi au centime. */
+const AMOUNT_MAX=1e8;
+function amountCheck(str,max=AMOUNT_MAX){const s=String(str??'').replace(/[\s\u00a0\u202f]/g,'').replace(',','.');
+  if(!s)return{ok:true,value:null};const v=Number(s);if(Number.isNaN(v))return{ok:true,value:NaN};
+  if(!isFinite(v)||Math.abs(v)>max)return{ok:false,value:v,err:'Montant trop élevé (maximum 100 000 000 €)'};
+  return{ok:true,value:roundCents(v)}}
+if(typeof module!=='undefined')module.exports={roundCents,splitCents,allocCents,amountCheck,AMOUNT_MAX,goalMonthlyNeeds,localIso,localMonth,clampDay,nextChargeInDays,safeToSpend,categoryCaps,savingsScenarios,fiveYearProjection,goalShares,goalPct,gradeOf,insQuality,contractQuality,feeCost10,frAmount,anyDate,parseCSV,parseOFX,parseQIF,parseStatementLines,parseStatementText,normLabel,merchantKey,labelSim,opHash,guessCategory,classifyOp,accountEvents,accountForecast,accOfOwner,miscAccount,livretInterest,rateOn,scheduled,insuranceExtract,frDateToIso,cancelInfo,nextDue,LIVRETS_I,HAMON_TYPES};
