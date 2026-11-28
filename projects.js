@@ -336,11 +336,14 @@ function projectGoals(goals, saved, effort, cm) {
     active.slice(1).forEach(g => {
       g.left = pr2(g.left - g.base);
     });
-    if (first.left <= 0.004) {
-      first.left = 0;
-      first.doneAt = month;
-      free = pr2(free + first.base);
-    }
+    // Tout objectif atteint ce mois-ci (le n° 1 ou un suivant plus rapide) libère son effort pour le n° 1 actif.
+    active.forEach(g => {
+      if (g.left <= 0.004 && g.doneAt == null) {
+        g.left = 0;
+        g.doneAt = month;
+        free = pr2(free + g.base);
+      }
+    });
   }
   const cas = state.map((g, i) => {
     const indM = ind[i].months,

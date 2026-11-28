@@ -348,6 +348,7 @@ fieldset.feed{border:1px solid rgba(var(--tint),.1);border-radius:var(--r-sm);pa
 .prio-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;min-width:0}
 .prio-row{display:flex;gap:6px;align-items:center;min-height:44px;min-width:0}
 .prio-row .grow{min-width:0;flex:1 1 auto;overflow-wrap:anywhere;word-break:break-word}
+.prio-row .grow b,.prio-row .grow small{display:block}
 .prio-n{flex:0 0 28px;height:28px;border-radius:8px;background:var(--sunk);display:grid;place-items:center;font-weight:700}
 .prio-row .icon-btn{flex:0 0 40px}
 .cmp-table{width:100%;border-collapse:collapse;font-size:13px}
