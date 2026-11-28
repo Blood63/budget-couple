@@ -263,6 +263,7 @@ Après : accès uniquement via les fonctions `get_space` / `save_space` / `sync_
 - **Content-Security-Policy** : `script-src 'self'` (le script de thème est dans `theme.js`),
   `connect-src 'self' https://*.supabase.co`, workers et WASM locaux pour pdf.js / tesseract.
 - **CI** : `.github/workflows/ci.yml` (tests Node, SQL Postgres 17, e2e Playwright + axe-core).
+- Service worker `budget-couple-v31`.
 
 ### Mise à jour SQL à faire une fois (vous seul, dans Supabase)
 

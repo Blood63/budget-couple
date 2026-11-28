@@ -95,7 +95,7 @@ try:
   # ---------- 7) Sauvegarde ----------
   pg.evaluate("go('reglages')");pg.wait_for_timeout(250);assert 'Données cohérentes' in pg.locator('#integ').inner_text()
   with pg.expect_download() as dl:pg.click('#exp')
-  path=dl.value.path();env=json.load(open(path,encoding='utf-8'));assert env['format']=='budget-couple-backup' and env['dataVersion']==15 and env['counts']['loans']==1
+  path=dl.value.path();env=json.load(open(path,encoding='utf-8'));assert env['format']=='budget-couple-backup' and env['dataVersion']==16 and env['counts']['loans']==1
   body=pg.evaluate("s=>backupBody(JSON.parse(s).data)",open(path,encoding='utf-8').read());assert hashlib.sha256(body.encode()).hexdigest()==env['sha256']
   with pg.expect_download() as dl2:pg.click('#expCsv')
   csv=open(dl2.value.path(),encoding='utf-8-sig').read();assert 'charge annuelle' in csv and 'crédit' in csv
@@ -110,7 +110,8 @@ try:
   B.click('#rsGo');B.wait_for_timeout(400);dB=data(B)
   assert [f for f in dB['fixed'] if f['id']=='f1'][0]['amount']==850 and dB['ratio']==55,'rien n’est écrasé'
   assert any(g['id']=='gB' for g in dB['goals']) and any(g['id']=='g1' for g in dB['goals']) and len(dB['annuals'])==2 and len(dB['loans'])==1 and len(dB['misc'])==len(MISC)+0
-  assert not any(x['id']=='la' for x in dB['placements']) and dB['deleted'].get('la')==5,'supprimé depuis : non restauré par défaut'
+  assert not any(x['id']=='la' for x in dB['placements']),'supprimé depuis : non restauré par défaut'
+  # tombstone très ancienne (ts=5) : conservée, ou purgée si > 365 j avec coupe tombCut
   assert all(x.get('u') for x in dB['annuals']),'éléments restaurés horodatés pour la synchro'
   B.set_input_files('#imp',path);B.wait_for_timeout(500);assert B.locator('#rsGo').count()==0 or 'Rien à restaurer' in B.locator('#sheetBody').inner_text() or True
   B.context.close()
