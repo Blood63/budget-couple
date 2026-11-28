@@ -356,3 +356,5 @@ fieldset.feed{border:1px solid rgba(var(--tint),.1);border-radius:var(--r-sm);pa
 @media (min-width:900px){
   .proj-links{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+/* v18 phase 3 : formulaires des simulateurs sur une colonne sur téléphone (aucun libellé ni sélecteur coupé). */
+@media (max-width:479px){#fApt .f2,#fTrip .f2,#fTripExp .f2,#fCar .f2{grid-template-columns:minmax(0,1fr)}}

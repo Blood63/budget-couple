@@ -9,7 +9,7 @@ OUT=os.environ.get('OUT','/workspace/captures/v18-phase3');os.makedirs(OUT,exist
 PORT=18782
 srv=subprocess.Popen(['python3','-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 URL=f'http://localhost:{PORT}/'
-AX="axe.run(document,{runOnly:['wcag2a','wcag2aa']}).then(r=>r.violations.filter(v=>v.id!=='color-contrast').map(v=>v.id+':'+v.nodes.length+' '+v.nodes[0].target.join(' ')))"
+AX="axe.run(document,{runOnly:['wcag2a','wcag2aa']}).then(r=>r.violations.map(v=>v.id+':'+v.nodes.length+' '+v.nodes[0].target.join(' ')))"
 SEED={"version":16,"names":{"p1":"Alice","p2":"Bruno"},"ratio":55,"reminderDay":1,
  "incomes":[{"id":"i1","person":"p1","type":"salaire","amount":2400,"recurring":True,"label":"Salaire fictif"},
             {"id":"i2","person":"p2","type":"salaire","amount":2600,"recurring":True,"label":"Salaire fictif"}],

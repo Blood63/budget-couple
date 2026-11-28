@@ -35,6 +35,11 @@ function coupleSummary(m) {
   c.pct = c.rev ? (c.ep / c.rev) * 100 : 0;
   return { a, b, c, L };
 }
+/* Valeur d’un champ numérique au format français (virgule décimale), échappée. */
+const fv = v => esc(v === null || v === undefined ? '' : String(v).replace('.', ','));
+/* Nombres affichés à la française : 1 décimale au plus, virgule. */
+const dec1 = n => (+n || 0).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+const pct1 = n => `${dec1(n)} %`;
 const yen = n => `${Math.round(+n || 0).toLocaleString('fr-FR')} ¥`;
 function projectsHubLinks() {
   return `<nav class="proj-links" aria-label="Projets du couple">
@@ -51,7 +56,7 @@ function vAppart() {
   const cur = aptPrefill(),
     S = aptSim(Object.assign({ month: curMonth(), netIncome: cur.netIncome, existingLoan: cur.existingLoan }, cur));
   const badge = S.borrowed
-    ? `<p class="${S.conform ? 'pos' : 'neg'}" role="status">${S.conform ? 'Conforme ≤ 35 %' : 'Dépassement'} · endettement projeté ${S.debtRatio.toFixed(1)} % (HCSF ${S.hcsf} %)</p>`
+    ? `<p class="${S.conform ? 'pos' : 'neg'}" role="status">${S.conform ? 'Conforme ≤ 35 %' : 'Dépassement'} · endettement projeté ${pct1(S.debtRatio)} (HCSF ${S.hcsf} %)</p>`
     : '';
   const reach =
     S.monthsToDeposit == null
@@ -62,23 +67,23 @@ function vAppart() {
   return `<p><button type="button" class="link" data-goto="projets">← Projets</button></p>
   ${sec('Simulateur apport appartement')}
   <form id="fApt" class="card">
-    <div class="f2"><label>Prix du bien (€)<input name="price" inputmode="decimal" value="${cur.price ?? ''}" required></label>
+    <div class="f2"><label>Prix du bien (€)<input name="price" inputmode="decimal" value="${fv(cur.price ?? '')}" required></label>
       <label>Type d’achat<select name="kind"><option value="ancien" ${cur.kind !== 'neuf' ? 'selected' : ''}>Ancien (~7,5 %)</option><option value="neuf" ${cur.kind === 'neuf' ? 'selected' : ''}>Neuf (~2,5 %)</option></select></label></div>
-    <div class="f2"><label>Frais de notaire (%)<input name="notary" inputmode="decimal" value="${cur.notary ?? ''}" placeholder="${cur.kind === 'neuf' ? '2,5' : '7,5'}"></label>
-      <label>Frais annexes / garantie (€)<input name="extras" inputmode="decimal" value="${cur.extras ?? ''}" placeholder="0"></label></div>
-    <div class="f2"><label>Apport actuel (€)<input name="deposit" inputmode="decimal" value="${cur.deposit ?? ''}"></label>
-      <label>Apport cible (€)<input name="depositTarget" inputmode="decimal" value="${cur.depositTarget ?? ''}"></label></div>
-    <div class="f2"><label>Taux d’intérêt annuel (%)<input name="rate" inputmode="decimal" value="${cur.rate ?? '3,5'}"></label>
-      <label>Assurance emprunteur (% / an)<input name="insurance" inputmode="decimal" value="${cur.insurance ?? '0,34'}"></label></div>
+    <div class="f2"><label>Frais de notaire (%)<input name="notary" inputmode="decimal" value="${fv(cur.notary ?? '')}" placeholder="${cur.kind === 'neuf' ? '2,5' : '7,5'}"></label>
+      <label>Frais annexes / garantie (€)<input name="extras" inputmode="decimal" value="${fv(cur.extras ?? '')}" placeholder="0"></label></div>
+    <div class="f2"><label>Apport actuel (€)<input name="deposit" inputmode="decimal" value="${fv(cur.deposit ?? '')}"></label>
+      <label>Apport cible (€)<input name="depositTarget" inputmode="decimal" value="${fv(cur.depositTarget ?? '')}"></label></div>
+    <div class="f2"><label>Taux d’intérêt annuel (%)<input name="rate" inputmode="decimal" value="${fv(cur.rate ?? '3,5')}"></label>
+      <label>Assurance emprunteur (% / an)<input name="insurance" inputmode="decimal" value="${fv(cur.insurance ?? '0,34')}"></label></div>
     <div class="f2"><label>Durée<select name="years">${[15, 20, 25].map(y => `<option value="${y}" ${+cur.years === y || (!cur.years && y === 25) ? 'selected' : ''}>${y} ans</option>`).join('')}</select></label>
-      <label>Effort d’épargne mensuel (€)<input name="effort" inputmode="decimal" value="${cur.effort ?? ''}"></label></div>
-    <div class="f2"><label>Revenus nets mensuels du couple (€)<input name="netIncome" inputmode="decimal" value="${cur.netIncome ?? ''}"></label>
-      <label>Crédits en cours (€ / mois)<input name="existingLoan" inputmode="decimal" value="${cur.existingLoan ?? ''}"></label></div>
+      <label>Effort d’épargne mensuel (€)<input name="effort" inputmode="decimal" value="${fv(cur.effort ?? '')}"></label></div>
+    <div class="f2"><label>Revenus nets mensuels du couple (€)<input name="netIncome" inputmode="decimal" value="${fv(cur.netIncome ?? '')}"></label>
+      <label>Crédits en cours (€ / mois)<input name="existingLoan" inputmode="decimal" value="${fv(cur.existingLoan ?? '')}"></label></div>
     <div class="row-b"><button class="btn">Enregistrer et calculer</button><button type="button" class="btn ghost" id="aptReset">Réinitialiser</button></div>
   </form>
   <div class="card" id="aptResult"><h2>Résultat</h2>
     <ul class="bal-l">
-      <li><span>Frais de notaire estimés</span><b>${eur(S.notary)}</b><small>${S.notaryRate} %</small></li>
+      <li><span>Frais de notaire estimés</span><b>${eur(S.notary)}</b><small>${pct1(S.notaryRate)}</small></li>
       <li><span>Besoin total à financer</span><b>${eur(S.total)}</b></li>
       <li><span>Montant emprunté</span><b>${eur(S.borrowed)}</b></li>
       <li><span>Mensualité (capital + intérêts + assurance)</span><b>${eur(S.monthly)}</b><small>${eur(S.payment)} + ${eur(S.insMonthly)} d’assurance</small></li>
@@ -141,11 +146,11 @@ function vJapon() {
   ${sec('Voyage au Japon')}
   <form id="fTrip" class="card">
     <div class="f2"><label>Nom du voyage<input name="name" value="${esc(sim.name || 'Voyage au Japon')}"></label>
-      <label>Taux de référence (1 € = … ¥)<input name="rate" inputmode="decimal" value="${sim.rate ?? 165}" required></label></div>
-    <div class="f2"><label>Budget global (€)<input name="budgetEur" inputmode="decimal" value="${sim.budgetEur ?? ''}"></label>
+      <label>Taux de référence (1 € = … ¥)<input name="rate" inputmode="decimal" value="${fv(sim.rate ?? 165)}" required></label></div>
+    <div class="f2"><label>Budget global (€)<input name="budgetEur" inputmode="decimal" value="${fv(sim.budgetEur ?? '')}"></label>
       <label>Objectif lié<select name="goalId"><option value="">Aucun</option>${(D.goals || []).map(x => `<option value="${esc(x.id)}" ${g && g.id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label></div>
     <p class="mut">Enveloppes en euros (optionnel)</p>
-    <div class="f2">${TRIP_CATS.map(([k, n]) => `<label>${esc(n)} (€)<input name="env-${k}" inputmode="decimal" value="${env[k] ?? ''}"></label>`).join('')}</div>
+    <div class="f2">${TRIP_CATS.map(([k, n]) => `<label>${esc(n)} (€)<input name="env-${k}" inputmode="decimal" value="${fv(env[k] ?? '')}"></label>`).join('')}</div>
     <button class="btn">Enregistrer le voyage</button>
   </form>
   <div class="card" id="tripDash"><h2>Tableau de bord</h2>
@@ -265,18 +270,18 @@ function vVoiture() {
   return `<p><button type="button" class="link" data-goto="projets">← Projets</button></p>
   ${sec('Comparateur projet voiture')}
   <form id="fCar" class="card">
-    <div class="f2"><label>Prix du véhicule (€)<input name="price" inputmode="decimal" value="${c.price ?? ''}" required></label>
+    <div class="f2"><label>Prix du véhicule (€)<input name="price" inputmode="decimal" value="${fv(c.price ?? '')}" required></label>
       <label>Durée de détention<select name="hold"><option value="36" ${+c.hold === 36 ? 'selected' : ''}>36 mois</option><option value="48" ${+c.hold !== 36 ? 'selected' : ''}>48 mois</option></select></label></div>
-    <div class="f2"><label>Valeur de revente estimée (€)<input name="resale" inputmode="decimal" value="${c.resale ?? ''}"></label>
-      <label>Taux d’épargne perdu (%)<input name="opp" inputmode="decimal" value="${c.opp ?? 2}"></label></div>
+    <div class="f2"><label>Valeur de revente estimée (€)<input name="resale" inputmode="decimal" value="${fv(c.resale ?? '')}"></label>
+      <label>Taux d’épargne perdu (%)<input name="opp" inputmode="decimal" value="${fv(c.opp ?? 2)}"></label></div>
     <h3>Crédit auto</h3>
-    <div class="f2"><label>Apport (€)<input name="down" inputmode="decimal" value="${c.down ?? ''}"></label>
-      <label>Taux du crédit (%)<input name="rate" inputmode="decimal" value="${c.rate ?? 5.5}"></label></div>
-    <label>Assurance emprunteur (% / an)<input name="loanIns" inputmode="decimal" value="${c.loanIns ?? 0.8}"></label>
+    <div class="f2"><label>Apport (€)<input name="down" inputmode="decimal" value="${fv(c.down ?? '')}"></label>
+      <label>Taux du crédit (%)<input name="rate" inputmode="decimal" value="${fv(c.rate ?? 5.5)}"></label></div>
+    <label>Assurance emprunteur (% / an)<input name="loanIns" inputmode="decimal" value="${fv(c.loanIns ?? 0.8)}"></label>
     <h3>LOA</h3>
-    <div class="f2"><label>Premier loyer majoré (€)<input name="loaUpfront" inputmode="decimal" value="${c.loaUpfront ?? ''}"></label>
-      <label>Loyer mensuel (€)<input name="loaRent" inputmode="decimal" value="${c.loaRent ?? ''}"></label></div>
-    <div class="f2"><label>Option d’achat finale (€)<input name="loaOption" inputmode="decimal" value="${c.loaOption ?? ''}"></label>
+    <div class="f2"><label>Premier loyer majoré (€)<input name="loaUpfront" inputmode="decimal" value="${fv(c.loaUpfront ?? '')}"></label>
+      <label>Loyer mensuel (€)<input name="loaRent" inputmode="decimal" value="${fv(c.loaRent ?? '')}"></label></div>
+    <div class="f2"><label>Option d’achat finale (€)<input name="loaOption" inputmode="decimal" value="${fv(c.loaOption ?? '')}"></label>
       <label>En fin de contrat<select name="loaBuy"><option value="1" ${c.loaBuy !== false ? 'selected' : ''}>Rachat</option><option value="0" ${c.loaBuy === false ? 'selected' : ''}>Restitution</option></select></label></div>
     <button class="btn">Comparer</button>
   </form>
@@ -368,20 +373,14 @@ function yearExtraHtml(E) {
   const prevY = String(+E.year - 1),
     P = yearEnrich(D, prevY, todayIso()),
     dlt = yearDelta(E, P);
-  const rate = E.savingRate == null ? '—' : `${E.savingRate.toFixed(1)} %`;
-  const dtxt = (x, pct) => {
+  const rate = E.savingRate == null ? '—' : pct1(E.savingRate);
+  // Variation en euros et en % ; taux d’épargne : écart en points. Sans donnée N-1 : « n.s. », jamais NaN.
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '');
+  const dtxt = (x, isRate) => {
     if (dlt.empty) return 'aucune donnée en N-1';
-    const sign = x.eur > 0 ? '+' : '',
-      p = pct
-        ? (x.from || x.from === 0) && x.pct != null
-          ? (x.eur > 0 ? '+' : '') + x.pct.toFixed(1) + ' pt'
-          : x.pct == null
-            ? 'n.s.'
-            : (x.eur > 0 ? '+' : '') + x.pct.toFixed(1) + ' %'
-        : x.pct == null
-          ? 'n.s.'
-          : (x.eur > 0 ? '+' : '') + x.pct.toFixed(1) + ' %';
-    return pct ? `${sign}${x.eur.toFixed(1)} pt (${p})` : `${sign}${eur(x.eur)} (${p})`;
+    if (isRate) return x.from == null || x.to == null ? 'n.s.' : `${sg(x.eur)}${dec1(Math.abs(x.eur))} pt`;
+    const p = x.pct == null ? 'n.s.' : `${sg(x.pct)}${pct1(Math.abs(x.pct))}`;
+    return `${sg(x.eur)}${eur(Math.abs(x.eur))} (${p})`;
   };
   return `<div class="card" id="yearEnriched"><h2>Revenus, charges réelles et crédits</h2>
     <ul class="bal-l">
@@ -392,7 +391,8 @@ function yearExtraHtml(E) {
       <li><span>Taux d’épargne annuel</span><b>${rate}</b></li>
     </ul></div>
     <div class="card" id="yearCompare"><h2>Comparaison ${E.year} vs ${prevY}</h2>
-      ${dlt.empty ? `<p class="mut">Aucune donnée en ${prevY} pour comparer (pas de division par zéro).</p>` : ''}
+      ${dlt.empty ? `<p class="mut">Aucune donnée en ${prevY} pour comparer.</p>` : ''}
+      ${!dlt.empty && E.months < 12 && E.months > 0 ? `<p class="mut">Année ${E.year} en cours : ${E.months} mois contre 12 en ${prevY}, les écarts portent donc sur des durées différentes.</p>` : ''}
       <ul class="bal-l">
         <li><span>Revenus</span><b>${dtxt(dlt.incomes)}</b></li>
         <li><span>Épargne</span><b>${dtxt(dlt.savings)}</b></li>
