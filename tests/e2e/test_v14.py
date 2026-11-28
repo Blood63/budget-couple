@@ -1,6 +1,9 @@
 """v14 : effort mensuel par personne pour les objectifs. Données 100 % fictives, aucun Supabase."""
 import subprocess,time,json,os,sys
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');OUT=os.environ.get('OUT','/tmp/v14');os.makedirs(OUT,exist_ok=True)
 PORT=18771;srv=subprocess.Popen(['python3','-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 URL=f'http://localhost:{PORT}/'
@@ -39,13 +42,13 @@ try:
   assert ('Manque' in t) and ('Alice' in t and 'Bruno' in t)
   v=norm(pg.locator('#view').inner_text());assert 'échéance dépassée, reste' in v and '0 € (part atteinte)' in v and 'ajoutez une date' in v and '/mois' in v
   # données intactes (aucun changement de format)
-  d=pg.evaluate('JSON.parse(localStorage.getItem("budget-couple-data"))');assert d['goals'][0]['split']=={'mode':'pct','p1':60} and d['version']==15 and len(d['goals'])==5
+  d=pg.evaluate('JSON.parse(localStorage.getItem("budget-couple-data"))');assert d['goals'][0]['split']=={'mode':'pct','p1':60} and d['version']==16 and len(d['goals'])==5
   pg.locator('#goalNeeds').screenshot(path=OUT+'/v14-objectifs-carte.png')
   pg.set_viewport_size({'width':390,'height':1400});pg.wait_for_timeout(200);pg.screenshot(path=OUT+'/v14-objectifs-mensuel.png',clip={'x':0,'y':0,'width':390,'height':1100})
   pg.context.close()
   for sc in ['light','dark']:
     for w in [320,390,768]:
-      pg=dev(sc,w);pg.add_script_tag(path='/tmp/axe.min.js');v=pg.evaluate(AX);assert not v,(sc,w,v)
+      pg=dev(sc,w);add_axe(pg);v=pg.evaluate(AX);assert not v,(sc,w,v)
       ov=pg.evaluate("document.documentElement.scrollWidth-innerWidth");assert ov<=0,(sc,w,ov)
       if w==320:pg.screenshot(path=f'{OUT}/v14-objectifs-320-{sc}.png',full_page=True)
       pg.context.close()

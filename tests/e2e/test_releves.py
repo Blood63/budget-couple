@@ -1,6 +1,9 @@
 """Import de relevés fictifs (PDF type BNP / Crédit Mutuel / Boursorama, CSV, OFX, QIF) : revue, rapprochement, doublons, apprentissage, annulation ; intérêts dans Épargne."""
 import subprocess,time,json,os
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');FX=os.path.join(ROOT,'tests','fixtures');OUT=os.environ.get('OUT','/tmp')
 srv=subprocess.Popen(['python3','-m','http.server','18766'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 D={"version":8,"names":{"p1":"Paul","p2":"Lucie"},"ratio":50,
@@ -19,8 +22,8 @@ try:
   c=b.new_context(viewport={'width':390,'height':844},locale='fr-FR',timezone_id='Europe/Paris')
   c.add_init_script("sessionStorage.setItem('budget-couple-more','1')");c.add_init_script(f"if(!sessionStorage.s){{localStorage.setItem('budget-couple-data',{json.dumps(json.dumps(D))});localStorage.setItem('budget-couple-me','p1');sessionStorage.s=1}}")
   pg=c.new_page();pg.clock.install(time='2026-10-03T10:00:00+02:00');pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(m.text))
-  pg.goto('http://localhost:18766/');pg.wait_for_function('RATES!==null');pg.wait_for_timeout(500);pg.add_script_tag(path='/tmp/axe.min.js')
-  assert pg.evaluate('D.version')==15
+  pg.goto('http://localhost:18766/');pg.wait_for_function('RATES!==null');pg.wait_for_timeout(500);add_axe(pg)
+  assert pg.evaluate('D.version')==16
   def open_import(f):
     pg.evaluate("budgetSeg='diverses';go('budget')");pg.wait_for_timeout(200);pg.click('#impStmt');pg.select_option('#impAcc','acc-joint');pg.set_input_files('#impFile',os.path.join(FX,f))
     pg.wait_for_selector('#rvList',timeout=20000)

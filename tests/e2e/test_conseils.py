@@ -1,6 +1,9 @@
 """Playwright : Conseils pédagogiques (règles, masquage, disclaimer), âge, estimation de l'impôt, migration v6→v7. Données fictives."""
 import subprocess,time,json,os,re
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..');OUT=os.environ.get('SHOTS','/tmp')
 srv=subprocess.Popen(['python3','-m','http.server','18766'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 errs=[];NOW=int(time.time()*1000)
@@ -23,7 +26,7 @@ with sync_playwright() as p:
   c.add_init_script("sessionStorage.setItem('budget-couple-more','1')");c.add_init_script(f"if(!sessionStorage.s){{localStorage.setItem('budget-couple-data',{json.dumps(json.dumps(V6))});localStorage.setItem('budget-couple-me','p1');sessionStorage.s=1}}")
   pg=c.new_page();pg.clock.install(time='2026-10-20T12:00:00+02:00');pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(m.text));pg.on('dialog',lambda d:d.accept())
   pg.goto('http://localhost:18766/');pg.wait_for_function('RATES!==null');pg.wait_for_timeout(300);pg.evaluate('render()')
-  d=pg.evaluate('D');assert d['version']==15 and d['births']=={'p1':'','p2':''} and d['dismissed']==[] and d['tax']['mode']=='separe' and len(d['placements'])==5
+  d=pg.evaluate('D');assert d['version']==16 and d['births']=={'p1':'','p2':''} and d['dismissed']==[] and d['tax']['mode']=='separe' and len(d['placements'])==5
   assert pg.evaluate("[ageOf('p1'),ageOf('p2')]")==[None,None];pg.evaluate("D.births={p1:'2000-01-15',p2:'2002-01-15'};save();render()")
   assert pg.evaluate("[ageOf('p1'),ageOf('p2')]")==[26,24];print('MIGRATION v6→v7 OK, âges 26 / 24')
   T=pg.evaluate('tips()');K={t['key']:t for t in T};print(len(T),'conseils :',sorted(K))
@@ -76,7 +79,7 @@ with sync_playwright() as p:
   pg.fill('#fNames [name=b1]','2004-01-15');pg.click('#fNames .btn');pg.wait_for_timeout(300)
   K2={t['key'] for t in pg.evaluate('tips()')};assert pg.evaluate("ageOf('p1')")==22 and 'lj-elig-p1' in K2;print('NAISSANCE modifiée → Livret Jeune éligible pour p1 OK')
   pg.fill('#fNames [name=b1]','2000-06-22');pg.click('#fNames .btn');pg.wait_for_timeout(200)
-  pg.add_script_tag(path='/tmp/axe.min.js')
+  add_axe(pg)
   for tb in ['accueil','placements']:
     pg.click(f'[data-tab={tb}]');pg.wait_for_timeout(900);v=pg.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa']}).then(r=>r.violations.map(v=>v.id+':'+v.nodes.length))");print('AXE',tb,v);assert not v
   pg.click('[data-tab=budget]');pg.click('[data-seg=revenus]');pg.wait_for_timeout(900);v=pg.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa']}).then(r=>r.violations.map(v=>v.id+':'+v.nodes.length))");print('AXE revenus',v);assert not v

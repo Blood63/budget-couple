@@ -1,6 +1,9 @@
 """Changement de mois / d'année : bilan mensuel, intérêts (quinzaines), rappels v15, courbe patrimoine. Données fictives, aucun Supabase."""
 import subprocess,time,json,os
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');OUT=os.environ.get('OUT','/tmp/moischange');os.makedirs(OUT,exist_ok=True)
 PORT=18773;srv=subprocess.Popen(['python3','-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 URL=f'http://localhost:{PORT}/'
@@ -80,7 +83,7 @@ try:
   pg.context.close()
   # ===== toast « Annuler » : contraste WCAG AA dans les deux thèmes =====
   for scheme in ('light','dark'):
-    pg=dev('2026-11-15T09:00:00+01:00',scheme=scheme);pg.add_script_tag(path='/tmp/axe.min.js')
+    pg=dev('2026-11-15T09:00:00+01:00',scheme=scheme);add_axe(pg)
     pg.evaluate("toastUndo('Supprimé',()=>{})");pg.wait_for_timeout(500)
     v=pg.evaluate("axe.run('#toast',{runOnly:['wcag2aa']}).then(r=>r.violations.map(v=>v.id))");print('AXE toast',scheme,v);assert not v,(scheme,v)
     pg.context.close()

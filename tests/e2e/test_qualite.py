@@ -1,6 +1,9 @@
 """Indicateur de qualité : assurances (note, critères, garanties manquantes) et contrats AV/PEA (préremplissage, frais sur 10 ans, mentions), migration v9→v10, axe."""
 import subprocess,time,json,os
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');OUT=os.environ.get('OUT','/tmp')
 srv=subprocess.Popen(['python3','-m','http.server','18765'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 D={"version":9,"names":{"p1":"Paul","p2":"Lucie"},"ratio":50,"births":{"p1":"1994-05-02","p2":"1996-01-20"},
@@ -18,8 +21,8 @@ try:
   c=b.new_context(viewport={'width':390,'height':844},locale='fr-FR',timezone_id='Europe/Paris')
   c.add_init_script(f"if(!sessionStorage.s){{localStorage.setItem('budget-couple-data',{json.dumps(json.dumps(D))});localStorage.setItem('budget-couple-me','p1');sessionStorage.s=1}}")
   pg=c.new_page();pg.clock.install(time='2026-10-14T10:00:00+02:00');pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(m.text))
-  pg.goto('http://localhost:18765/');pg.wait_for_function('RATES!==null&&MARKET!==null');pg.wait_for_timeout(500);pg.add_script_tag(path='/tmp/axe.min.js')
-  d=pg.evaluate('D');assert d['version']==15 and d['placements'][0]['contract'] is None and d['insurances'][0]['profile']=='locataire' and d['insurances'][1]['persons']==1;print('MIGRATION v9→v10 OK')
+  pg.goto('http://localhost:18765/');pg.wait_for_function('RATES!==null&&MARKET!==null');pg.wait_for_timeout(500);add_axe(pg)
+  d=pg.evaluate('D');assert d['version']==16 and d['placements'][0]['contract'] is None and d['insurances'][0]['profile']=='locataire' and d['insurances'][1]['persons']==1;print('MIGRATION v9→v10 OK')
   # Assurances
   pg.evaluate("go('assurances')");pg.wait_for_timeout(900)
   assert pg.locator('.item .qbadge').count()==2;pg.screenshot(path=f'{OUT}/v9-assurances-liste.png')

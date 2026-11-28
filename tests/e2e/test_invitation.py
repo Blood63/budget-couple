@@ -2,6 +2,7 @@
 « Je reconnais ce serveur » (risque S3). Faux Supabase uniquement, données fictives."""
 import subprocess,time,json,os,sys,base64
 sys.path.insert(0,os.path.dirname(__file__));from fake_supabase import Fake
+from axeutil import add_axe
 from playwright.sync_api import sync_playwright
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');PORT=18777
 srv=subprocess.Popen(['python3','-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
@@ -20,7 +21,7 @@ try:
     c.route('**/*supabase.co/**',lambda r:fake.handle(r,'d'))
     c.add_init_script("if(!sessionStorage.s){localStorage.setItem('budget-couple-me','p1');"+(f"localStorage.setItem('budget-couple-cfg',{json.dumps(json.dumps(cfg))});" if cfg else '')+"sessionStorage.s=1}")
     pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('dialog',lambda d:d.accept())
-    pg.goto(URL+link);pg.wait_for_selector('#fInvite',timeout=5000);pg.wait_for_timeout(400);pg.add_script_tag(path='/tmp/axe.min.js')
+    pg.goto(URL+link);pg.wait_for_selector('#fInvite',timeout=5000);pg.wait_for_timeout(400);add_axe(pg)
     return pg
   cfgOf=lambda pg:pg.evaluate("JSON.parse(localStorage.getItem('budget-couple-cfg')||'{}')")
   # 1) appareil neuf : serveur affiché, pas de case

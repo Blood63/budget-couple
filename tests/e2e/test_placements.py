@@ -1,6 +1,9 @@
 """Playwright : migration v5→v6 (lignes → valorisation), enveloppes, rappel mensuel, validations, retour Android."""
 import subprocess,time,json,os
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..');OUT=os.environ.get('SHOTS','/tmp')
 srv=subprocess.Popen(['python3','-m','http.server','18765'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 errs=[]
@@ -18,7 +21,7 @@ with sync_playwright() as p:
   pg=c.new_page();pg.clock.install(time='2026-10-10T10:00:00+02:00');pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(m.text));pg.on('dialog',lambda d:d.accept())
   pg.goto('http://localhost:18765/');pg.wait_for_function('RATES!==null');pg.wait_for_timeout(300)
   d=pg.evaluate('D');av=[x for x in d['placements'] if x['id']=='av'][0]
-  assert d['version']==15 and d['positions']==[] and len(d['archive']['positions'])==3 and av['capital']==14820 and av['invested']==13800 and av['monthly']==270 and len(av['archivedLines'])==3
+  assert d['version']==16 and d['positions']==[] and len(d['archive']['positions'])==3 and av['capital']==14820 and av['invested']==13800 and av['monthly']==270 and len(av['archivedLines'])==3
   assert pg.evaluate("placValue(D.placements.find(p=>p.id==='av'))")==14820;print('MIGRATION v5→v6 OK : 14 820 € conservés, détail archivé')
   # rappel : AV (valorisée le 20/09) et PEA (jamais) sont dus au 1er octobre
   due=pg.evaluate("dueValuations().map(p=>p.id)");assert sorted(due)==['av','pea'],due
@@ -61,7 +64,7 @@ with sync_playwright() as p:
   pg.keyboard.press('Escape');pg.wait_for_timeout(300)
   # objectifs : atteint / échéance dépassée
   pg.click('[data-tab=objectifs]');pg.wait_for_timeout(1100);t=pg.inner_text('#view');assert 'Objectif atteint' in t and 'Échéance dépassée' in t;pg.screenshot(path=f'{OUT}/v4-5-objectifs.png');print('OBJECTIFS états OK')
-  pg.add_script_tag(url='https://cdn.jsdelivr.net/npm/axe-core@4/axe.min.js') if not os.path.exists('/tmp/axe.min.js') else pg.add_script_tag(path='/tmp/axe.min.js')
+  add_axe(pg)
   for t in ['accueil','placements']:
     pg.click(f'[data-tab={t}]');pg.wait_for_timeout(1000);print('AXE',t,pg.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa']}).then(r=>r.violations.map(v=>v.id+':'+v.nodes.length))"))
   # accueil vide : guide de démarrage

@@ -28,6 +28,7 @@ with sync_playwright() as p:
   a,bb,srvd=st(A),st(B),F.row['data']
   ca=A.evaluate("canon(D)");cb=B.evaluate("canon(D)")
   print('A==B',ca==cb,'| écritures',F.writes,'conflits',F.conflicts)
+
   ids=sorted(x['id'] for x in a['misc'])
   print('misc',ids,'| loyer',a['fixed'][0]['amount'],'| ratio',a['ratio'],'| objectif',a['goals'][0]['name'],a['goals'][0]['target'])
   assert ca==cb and ids==['a1','b1'] and a['fixed'][0]['amount']==950 and a['ratio']==60 and a['goals'][0]['name']=='Japon (exemple)' and a['goals'][0]['target']==5200

@@ -1,6 +1,9 @@
 """v12 : épargne par personne, projection 5 ans, graphiques interactifs, dépenses refondues, relevé PDF signé fictif, axe."""
 import subprocess,time,json,os
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');FX=os.path.join(ROOT,'tests','fixtures');OUT=os.environ.get('OUT','/tmp/v12')
 os.makedirs(OUT,exist_ok=True)
 srv=subprocess.Popen(['python3','-m','http.server','18767'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
@@ -23,7 +26,7 @@ try:
   c.add_init_script(f"if(!sessionStorage.s){{localStorage.setItem('budget-couple-data',{json.dumps(json.dumps(D))});localStorage.setItem('budget-couple-me','p1');sessionStorage.s=1}}")
   c.route('**/*',lambda r:r.continue_() if r.request.url.startswith('http://localhost:18767') else r.abort())
   pg=c.new_page();pg.clock.install(time='2026-10-17T13:00:00+02:00');pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(m.text))
-  pg.goto('http://localhost:18767/');pg.wait_for_function('RATES!==null');pg.wait_for_timeout(700);pg.add_script_tag(path='/tmp/axe.min.js')
+  pg.goto('http://localhost:18767/');pg.wait_for_function('RATES!==null');pg.wait_for_timeout(700);add_axe(pg)
   # Safe to spend (Accueil) : budget 500, dépensé 212,80 au 17/10 -> 287,20 / 15 jours
   ss=pg.locator('.safe-spend');ss.scroll_into_view_if_needed();st=ss.inner_text();print(st.replace('\n',' | '));assert 'Reste à dépenser par jour' in st and '19,15' in st.replace('\u202f',' ') and '15 jours' in st and '388,05' in st.replace('\u202f',' '),st
   v=pg.evaluate(AX);print('AXE safe to spend',v);assert not v;ss.screenshot(path=f'{OUT}/v12-safe-to-spend.png')

@@ -38,3 +38,67 @@ do $$ declare r jsonb; t timestamptz; r2 jsonb; n int; begin
 end $$;
 reset role;
 do $$ begin assert (select count(*) from budget_spaces)=3; assert (select count(*) from storage.objects)=2; end $$;
+
+-- v18 : plafond 2 Mo, format des nouveaux codes, anciens codes inchangés, limitation, MIME Storage
+set role anon;
+do $$ declare r jsonb; ok boolean; n int; begin
+  -- ancien code toujours lisible / modifiable (format historique conservé)
+  r:=get_space('Fictif-espace-0001'); assert r is not null,'ancien code encore lisible';
+  r:=save_space('Fictif-espace-0001', r->'data', (r->>'updated_at')::timestamptz);
+  -- le save ci-dessus peut échouer si updated_at a déjà avancé dans les tests précédents : on relit
+  r:=get_space('Fictif-espace-0001');
+  r:=save_space('Fictif-espace-0001', '{"v18":true}', (r->>'updated_at')::timestamptz);
+  assert (r->>'ok')::boolean,'écriture sur un ancien code';
+
+  -- nouveau code au mauvais format
+  ok:=false; begin
+    perform save_space('mauvais code !!','{"a":1}',null);
+    assert false;
+  exception when check_violation then ok:=true;
+  end; assert ok,'nouveau code invalide refusé';
+
+  -- JSON > 2 Mo
+  ok:=false; begin
+    perform save_space('Nouveau-espace-gros-01', jsonb_build_object('pad', repeat('x', 2097153)), null);
+    assert false;
+  exception when program_limit_exceeded then ok:=true;
+  end; assert ok,'JSON > 2 Mo refusé';
+
+  -- création au bon format
+  r:=save_space('Nouveau_espace.ok-01','{"ok":true}',null); assert (r->>'ok')::boolean,'création format ok';
+
+  -- Storage : extension interdite
+  ok:=false; begin
+    insert into storage.objects(bucket_id,name)
+      values('documents','0123456789abcdef0123456789abcdef/ins1/malware.exe');
+    assert false;
+  exception when insufficient_privilege then ok:=true;
+  end; assert ok,'extension .exe refusée';
+
+  -- Storage : pdf toujours accepté
+  insert into storage.objects(bucket_id,name)
+    values('documents','0123456789abcdef0123456789abcdef/ins1/ok.pdf');
+end $$;
+
+reset role;
+delete from public.bc_rate;
+-- limitation : 31 essais de codes inconnus → le 31e est refusé ; on remet ensuite la table à zéro
+set role anon;
+do $$ declare i int; ok boolean:=false; begin
+  for i in 1..30 loop
+    perform get_space('inconnu-xxxxxxxx-' || i);
+  end loop;
+  begin
+    perform get_space('inconnu-xxxxxxxx-31');
+    assert false;
+  exception when others then
+    if sqlstate = '53400' then ok:=true; end if;
+  end;
+  assert ok,'31e essai de code inconnu limité';
+end $$;
+reset role;
+delete from public.bc_rate;
+do $$ begin
+  assert (select count(*) from budget_spaces) >= 3;
+  assert not has_table_privilege('anon','public.bc_rate','select'), 'anon ne lit pas bc_rate';
+end $$;

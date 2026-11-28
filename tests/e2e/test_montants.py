@@ -3,6 +3,8 @@ de 10 000 € pour une dépense, mêmes chiffres dans Budget › Charges et Budg
 Données fictives, réseau externe bloqué."""
 import subprocess,time,json,os
 from playwright.sync_api import sync_playwright
+import sys,os;sys.path.insert(0,os.path.dirname(__file__))
+import pwpatch
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');PORT=18779
 srv=subprocess.Popen(['python3','-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 URL=f'http://localhost:{PORT}/'

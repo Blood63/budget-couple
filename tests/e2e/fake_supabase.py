@@ -1,3 +1,4 @@
+import pwpatch  # attend wait_for_function sous CSP
 import json,threading,urllib.parse
 class Fake:
   """Faux PostgREST : une table budget_spaces en mémoire, avec écriture conditionnelle."""
@@ -69,6 +70,11 @@ class Fake:
       if k not in s.objects:return route.fulfill(status=400,headers=H,body='{"message":"Object not found"}')
       b,ct=s.objects[k];return route.fulfill(status=200,headers={**H,'content-type':ct},body=b)
     if r.method=='DELETE' and path.rstrip('/')=='/storage/v1/object/documents':
-      for k in json.loads(r.post_data or '{}').get('prefixes',[]):s.objects.pop(k,None)
-      return route.fulfill(status=200,headers=H,body='[]')
+      # v18 : renvoie les objets supprimés (comme Supabase) ; s.deny_delete simule une politique qui refuse
+      out=[]
+      for k in json.loads(r.post_data or '{}').get('prefixes',[]):
+        if getattr(s,'deny_delete',False):continue
+        if s.objects.pop(k,None) is not None:out.append({'name':k})
+      s.deletes=getattr(s,'deletes',0)+1
+      return route.fulfill(status=200,headers=H,body=json.dumps(out))
     route.fulfill(status=405,headers=H,body='{}')

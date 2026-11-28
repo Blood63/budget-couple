@@ -1,6 +1,7 @@
 """Assurances : extraction locale (pdf.js / OCR), Storage privé simulé, repli local, 2 appareils, a11y. Données 100 % fictives."""
 import subprocess,time,json,sys,os
 sys.path.insert(0,os.path.dirname(__file__));from fake_supabase import Fake
+from axeutil import add_axe
 from playwright.sync_api import sync_playwright
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');FX=os.path.join(ROOT,'tests','fixtures');OUT=os.environ.get('OUT','/tmp')
 srv=subprocess.Popen(['python3','-m','http.server','18766'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
@@ -33,7 +34,7 @@ try:
   # second appareil : ouvre le document depuis Storage
   B=dev('B','p2',360);B.evaluate("go('assurances')");B.wait_for_selector('[data-edit-ins]');B.click('[data-edit-ins]');B.click('#insOpen');B.wait_for_selector('#insPreview canvas,#insPreview a',timeout=15000)
   print('B ouvre le doc OK');B.screenshot(path=f'{OUT}/v7-4-assurance-fiche-360.png')
-  B.add_script_tag(path='/tmp/axe.min.js');v=B.evaluate(AX);print('AXE fiche',v);assert not v
+  add_axe(B);v=B.evaluate(AX);print('AXE fiche',v);assert not v
   B.evaluate("closeSheet()");B.wait_for_timeout(400);v=B.evaluate(AX);print('AXE assurances',v);assert not v
   # PDF scanné sans OCR → message ; puis OCR sur photo
   A.evaluate("closeSheet()");A.wait_for_timeout(300);A.click('#addIns');A.set_input_files('#insFile',os.path.join(FX,'auto-scan.pdf'))

@@ -1,6 +1,9 @@
 """v15 : charges annuelles, précaution, crédits, patrimoine, abonnements, bilan annuel, sauvegarde, rappels. Données 100 % fictives, aucun Supabase."""
 import subprocess,time,json,os,hashlib
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');OUT=os.environ.get('OUT','/tmp/v15');os.makedirs(OUT,exist_ok=True)
 PORT=18772;srv=subprocess.Popen(['python3','-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 URL=f'http://localhost:{PORT}/'
@@ -34,7 +37,7 @@ try:
     return pg
   data=lambda pg:pg.evaluate('JSON.parse(localStorage.getItem("budget-couple-data"))')
   pg=dev()
-  d=data(pg);assert d['version']==15 and all(d[k]==[] or k=='networth' for k in ['annuals','loans','subsoff']),d['version']
+  d=data(pg);assert d['version']==16 and all(d[k]==[] or k=='networth' for k in ['annuals','loans','subsoff']),d['version']
   assert len(d['misc'])==len(MISC) and d['fixed'][0]['amount']==800 and d['names']['p1']=='Alice','migration v13→v14 sans perte'
   assert pg.locator('#view .acts>*, #view > .card.act').count()<=3
   # ---------- 1) Charges annuelles ----------
@@ -92,7 +95,7 @@ try:
   # ---------- 7) Sauvegarde ----------
   pg.evaluate("go('reglages')");pg.wait_for_timeout(250);assert 'Données cohérentes' in pg.locator('#integ').inner_text()
   with pg.expect_download() as dl:pg.click('#exp')
-  path=dl.value.path();env=json.load(open(path,encoding='utf-8'));assert env['format']=='budget-couple-backup' and env['dataVersion']==15 and env['counts']['loans']==1
+  path=dl.value.path();env=json.load(open(path,encoding='utf-8'));assert env['format']=='budget-couple-backup' and env['dataVersion']==16 and env['counts']['loans']==1
   body=pg.evaluate("s=>backupBody(JSON.parse(s).data)",open(path,encoding='utf-8').read());assert hashlib.sha256(body.encode()).hexdigest()==env['sha256']
   with pg.expect_download() as dl2:pg.click('#expCsv')
   csv=open(dl2.value.path(),encoding='utf-8-sig').read();assert 'charge annuelle' in csv and 'crédit' in csv
@@ -107,7 +110,8 @@ try:
   B.click('#rsGo');B.wait_for_timeout(400);dB=data(B)
   assert [f for f in dB['fixed'] if f['id']=='f1'][0]['amount']==850 and dB['ratio']==55,'rien n’est écrasé'
   assert any(g['id']=='gB' for g in dB['goals']) and any(g['id']=='g1' for g in dB['goals']) and len(dB['annuals'])==2 and len(dB['loans'])==1 and len(dB['misc'])==len(MISC)+0
-  assert not any(x['id']=='la' for x in dB['placements']) and dB['deleted'].get('la')==5,'supprimé depuis : non restauré par défaut'
+  assert not any(x['id']=='la' for x in dB['placements']),'supprimé depuis : non restauré par défaut'
+  # tombstone très ancienne (ts=5) : conservée, ou purgée si > 365 j avec coupe tombCut
   assert all(x.get('u') for x in dB['annuals']),'éléments restaurés horodatés pour la synchro'
   B.set_input_files('#imp',path);B.wait_for_timeout(500);assert B.locator('#rsGo').count()==0 or 'Rien à restaurer' in B.locator('#sheetBody').inner_text() or True
   B.context.close()
@@ -129,7 +133,7 @@ try:
         seed=dict(SEED);seed['annuals']=[{"id":"an1","label":"Taxe fictive","amount":900,"month":11,"split":50,"saved":100}];seed['loans']=[{"id":"lo1","label":"Prêt fictif","principal":10000,"rate":2,"months":48,"start":"2025-03","owner":"p2"}]
         seed['networth']=[{"id":"nw-2026-08","month":"2026-08","p1":1,"p2":2,"common":3,"total":6,"assets":6,"debts":0},{"id":"nw-2026-09","month":"2026-09","p1":2,"p2":3,"common":4,"total":9,"assets":9,"debts":0}]
         pg=dev(sc,w,seed=seed,view=v);pg.evaluate("localStorage.setItem('budget-couple-reminders','{\"on\":true}');render()");pg.wait_for_timeout(150)
-        pg.add_script_tag(path='/tmp/axe.min.js');r=pg.evaluate(AX);assert not r,(sc,w,v,r)
+        add_axe(pg);r=pg.evaluate(AX);assert not r,(sc,w,v,r)
         ov=pg.evaluate("document.documentElement.scrollWidth-innerWidth");assert ov<=0,(sc,w,v,ov)
         if w==320 and v=="go('patrimoine')":pg.screenshot(path=f'{OUT}/v15-patrimoine-320-{sc}.png',full_page=True)
         pg.context.close()

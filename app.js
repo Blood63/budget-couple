@@ -20,7 +20,9 @@ const fd=f=>Object.fromEntries(new FormData(f));
 const r2=x=>Math.round(x*100)/100;
 function persist(){const j=JSON.stringify(D);if(typeof persistSafe==='function')persistSafe(j);else localStorage.setItem(KEY,j)}
 function adoptLocal(d){D=d;SNAP=snapshot(D);render()}
-function save(push=true){stamp(D,SNAP,Date.now(),me);SNAP=snapshot(D);persist();animate=false;render();if(push)pushRemote()}
+/* v18 : horodatage monotone (nextTs) et purge des suppressions de plus de 365 jours */
+function save(push=true){const now=Date.now();purgeTombstones(D,now);
+  stamp(D,SNAP,nextTs(D,now),me);SNAP=snapshot(D);persist();animate=false;render();if(push)pushRemote()}
 function adopt(d){const ui=D.miscMonth;D=d;if(ui)D.miscMonth=ui;SNAP=snapshot(D);persist()}
 function del(list,id){const val=list==='valuations'&&D.valuations.find(x=>x.id===id);if(list==='insurances'&&typeof insDocDelete==='function')insDocDelete(id);D[list]=D[list].filter(x=>x.id!==id);if(list==='placements'){D.valuations=D.valuations.filter(x=>x.pid!==id);D.movements=D.movements.filter(x=>x.pid!==id)}if(list==='accounts'){D.fixed.forEach(f=>{if(f.account===id)f.account=null});D.incomes.forEach(i=>{if(i.account===id)i.account=null});['fromAccount','toAccount'].forEach(k=>{if(D.transfer[k]===id)D.transfer={...D.transfer,[k]:null}})}save();if(val)placSheet(val.pid);else closeSheet();toast('Supprimé')}
 const ownerOpts=(sel,withCommon=true)=>['p1','p2',...(withCommon?['common']:[])].map(k=>`<option value="${k}" ${k===sel?'selected':''}>${esc(N(k))}</option>`).join('');
@@ -490,7 +492,10 @@ async function sbErr(r){let j={};try{j=await r.json()}catch{}const m=j.message||
   if(r.status===404||j.code==='PGRST205'||j.code==='42P01')return'Table budget_spaces introuvable : exécutez supabase/schema.sql dans le SQL Editor de Supabase.';
   if(r.status===401||/api key|apikey|JWT/i.test(m))return'Clé refusée ('+r.status+') : vérifiez la clé publishable/anon (attention aux l/I).';
   if(r.status===403||j.code==='42501')return secureMode===true?'Accès refusé par les politiques RLS : vérifiez que supabase/secure.sql est bien installé. Ne ré-exécutez pas schema.sql après secure.sql (cela rouvrirait les anciennes politiques).':'Accès refusé par les politiques RLS : exécutez supabase/schema.sql, puis supabase/secure.sql pour renforcer la sécurité. Ne ré-exécutez pas schema.sql une fois secure.sql en place.';
-  if(j.code==='23514')return'Code d’espace trop court (8 caractères minimum).';
+  if(j.code==='23514')return m&&/80 caractères/.test(m)?m:'Code d’espace trop court (8 caractères minimum).';
+  if(j.code==='54000'||/volumineuses|2 Mo/i.test(m))return'Données trop volumineuses (maximum 2 Mo).';
+  if(j.code==='53400'||/trop d[’']essais|trop de créations|trop d[’']écritures/i.test(m))
+    return'Trop de tentatives, réessayez dans quelques minutes.';
   return'Erreur Supabase '+r.status+(m?' : '+m:'');}
 function netErr(e){return e&&e.sb?e.sb:'Impossible de joindre '+(cfg.url||'Supabase')+' : vérifiez l’URL (projet .supabase.co complet) et la connexion.'}
 function showErr(t){lastErr=t;const m=$('#syncMsg');if(m)m.textContent=t}
@@ -533,7 +538,9 @@ async function syncOnce(retry){
     const row=await remote.get();
     if(row&&row.data&&row.data.moved){spaceMoved=row.data.moved;throw{sb:MOVED_MSG,moved:true}} // espace déplacé : on n'écrit plus et on ne fusionne rien
     if(!row){const w=await remote.save(D,null);if(!w.ok)continue;_syncTs=w.updated_at||null;_syncCanon=canon(D);return}
-    const rem=migrate(row.data),merged=mergeData(D,rem),changedLocal=canon(merged)!==canon(D);
+    const rem=migrate(row.data),merged=mergeData(D,rem);
+    purgeTombstones(merged,Date.now()); // coupe des tombstones : seulement sur une synchro saine
+    const changedLocal=canon(merged)!==canon(D);
     if(changedLocal){adopt(merged);animate=false;if(!document.querySelector('#sheet.open'))render()}
     if(canon(merged)===canon(mergeData(rem,rem))){_syncTs=row.updated_at;_syncCanon=canon(D);return}
     const w=await remote.save(D,row.updated_at);if(w.ok){_syncTs=w.updated_at||null;_syncCanon=canon(D);return} // sinon quelqu'un a écrit entre-temps → on refusionne

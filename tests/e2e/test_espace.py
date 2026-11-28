@@ -1,6 +1,8 @@
 """Espace utilisé (Réglages) et secours IndexedDB quand localStorage est plein : aucune donnée perdue, rechargement fidèle."""
 import subprocess,time,json,os
 from playwright.sync_api import sync_playwright
+import sys,os;sys.path.insert(0,os.path.dirname(__file__))
+import pwpatch
 ROOT=os.path.join(os.path.dirname(__file__),'..','..')
 srv=subprocess.Popen(['python3','-m','http.server','18766'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 D={"version":12,"names":{"p1":"Paul","p2":"Lucie"},"ratio":50,"misc":[],"fixed":[],"goals":[],"months":[],"incomes":[],"accounts":[],"placements":[],"transfer":{"amount":0},"updated":1000,

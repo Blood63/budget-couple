@@ -16,6 +16,10 @@ function securityCard(){if(!sbOn())return'';const st=codeStrength(cfg.space),old
    <p>Sécurité renforcée : <span id="secState">${secLabel()}</span></p>
    <p>Code d’espace : <b class="${st.lvl==='fort'?'pos':st.lvl==='faible'?'neg':'warn-t'}">${esc(st.txt)}</b></p>
    <p class="mut">La clé publishable est publique par nature (elle est dans l’appli). Avec la sécurité renforcée, personne ne peut lister les espaces ni les documents : <b>tout repose sur le secret du code d’espace</b>. Un code aléatoire long rend les essais impossibles en pratique.</p>
+   ${typeof futureSkew==='function'&&futureSkew(D,Date.now())
+     ?`<p class="warn-t" role="status">${ic('alert',16)} Horloge d’un appareil en avance de plus de 24&nbsp;h.
+     Les horodatages restent cohérents (aucune saisie n’est perdue),
+     mais vérifiez la date de vos téléphones.</p>`:''}
    ${spaceMoved?`<p class="neg">${esc(MOVED_MSG)}</p>`:''}
    <button type="button" class="btn ghost" id="changeCode" ${secureMode===true&&!spaceMoved?'':'disabled'}>${ic('repeat',16)} Changer le code d’espace</button>
    ${secureMode!==true?'<p class="mut">Disponible une fois supabase/secure.sql installé (sinon un nouveau code resterait listable).</p>':''}
@@ -54,9 +58,29 @@ async function clearOldSpace(){const oldCode=localStorage.getItem(OLD_SPACE);if(
     const old=migrate(o.data),missing=LISTS.reduce((n,l)=>n+(old[l]||[]).filter(x=>!D[l].some(y=>y.id===x.id)&&!D.deleted[x.id]).length,0);
     if(missing)return alert(`${missing} élément(s) de l’ancien espace ne sont pas dans le nouveau : synchronisez l’autre appareil sur le nouveau code avant de vider.`);
     if(!confirm('Vider l’ancien espace ? Ses données sont toutes présentes dans le nouveau code ; l’ancien ne contiendra plus qu’un marqueur « déplacé ».'))return;
+    // v18 (B5) : les documents de l'ancien dossier sont supprimés d'abord ; en cas d'échec, rien n'est vidé
+    const left=await purgeOldDocs(old,oldCode);
+    if(left)return alert(`${left} document(s) de l’ancien espace n’ont pas pu être supprimés.`+
+      ` L’ancien espace n’est pas vidé : réessayez plus tard.`);
     const r=await remote.save({version:DATA_VERSION,moved:o.data.moved||{at:Date.now(),by:me||null},emptied:true},o.updated_at,oldCode);
     if(!r.ok)return alert('L’ancien espace vient d’être modifié : réessayez.');localStorage.removeItem(OLD_SPACE);toast('Ancien espace vidé ✓');render()}
   catch(e){alert(netErr(e))}}
+/* Documents de l'ancien espace : seuls les fichiers rangés dans le dossier de l'ancien code et qui ne sont plus
+   référencés par l'espace actuel sont supprimés. Renvoie le nombre encore présents. */
+async function purgeOldDocs(old,oldCode){
+  const folder=(await spaceFolder(oldCode))+'/',keep=new Set(D.insurances.map(i=>i.doc&&i.doc.path).filter(Boolean));
+  const paths=[...new Set((old.insurances||[]).map(i=>i.doc&&i.doc.storage==='supabase'&&i.doc.path)
+    .filter(p=>p&&p.startsWith(folder)&&!keep.has(p)))];
+  if(!paths.length)return 0;
+  let gone=new Set();
+  try{const r=await fetch(`${cfg.url}/storage/v1/object/${BUCKET}`,{method:'DELETE',
+      headers:stHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefixes:paths})});
+    if(r.ok){const j=await r.json().catch(()=>[]);
+      if(Array.isArray(j))j.forEach(o=>gone.add(o&&(o.name||o.Key||o)))}}catch{}
+  // vérification : un fichier non confirmé est relu ; introuvable = bien supprimé
+  let left=0;for(const p of paths){if(gone.has(p))continue;
+    try{await storageGet(p);left++}catch(e){if(!/HTTP 4(00|04)/.test(String(e&&e.message)))left++}}
+  return left}
 /* Invitation : lien complet (URL + clé + code) ou code seul (pour un appareil déjà configuré) */
 let inviteMode='link';
 async function showInvite(mode){if(mode)inviteMode=mode;const P=$('#invitePanel');if(!sbOn()){P.innerHTML='<p class="neg">Configurez et enregistrez d’abord la synchro.</p>';return}
