@@ -21,6 +21,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Outils de développement (esbuild, ESLint)
+        run: npm ci --no-audit --no-fund
+      - name: Bundle à jour (app.bundle.min.js = sources)
+        run: node scripts/build.js --check
+      - name: ESLint (bugs réels uniquement)
+        run: |
+          node scripts/build.js
+          git checkout -- app.bundle.min.js
+          npx eslint -c eslint.config.mjs app.bundle.js
       - name: test_store, test_finance, test_plan, test_projects, test_quality, test_pwa
         run: |
           node tests/test_store.js

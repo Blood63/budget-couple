@@ -257,8 +257,7 @@ function delTripExp(id) {
 }
 function vVoiture() {
   const c = Object.assign({ hold: 48, opp: 2, rate: 5.5, loanIns: 0.8, loaBuy: true }, D.carSim || {});
-  const S = carCompare(c),
-    cell = (o, k, fmt) => `<td class="num">${fmt(o[k])}</td>`;
+  const S = carCompare(c);
   const rows = [
     ['Sortie initiale', o => eur(o.upfront)],
     ['Mensualité', o => (o.monthly ? eur(o.monthly) : '—')],

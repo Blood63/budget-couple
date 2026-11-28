@@ -29,7 +29,7 @@ function reportHtml(r){const ep=r.savings.p1+r.savings.p2,d=ep-r.prevSavings,pre
    <div><small>${esc(N('p1'))}</small><b>${eur(r.savings.p1)}</b></div><div><small>${esc(N('p2'))}</small><b>${eur(r.savings.p2)}</b></div>
    <div><small>Revenus</small><b>${eur(r.income)}</b></div><div><small>Taux d’épargne</small><b>${r.income?Math.round(ep/r.income*100):0} %</b></div></div>
    <h3 class="group">Charges & dépenses</h3><ul class="bal-l"><li><span>Charges fixes</span><b>${eur(r.fixed)}</b></li><li><span>Dépenses diverses</span><small>${r.budget?`budget ${eur(r.budget)}`:''}</small><b class="${r.budget&&r.misc>r.budget?'neg':''}">${eur(r.misc)}</b></li>
-   ${r.cats.map(([c,v])=>`<li><span>· ${esc((typeof catLabel==='function'?catLabel(c):c))}</span><b>${eur(v)}</b></li>`).join('')}</ul>
+   ${r.cats.map(([c,v])=>`<li><span>· ${esc(typeof catName==='function'?catName('misc',c):c)}</span><b>${eur(v)}</b></li>`).join('')}</ul>
    <h3 class="group">Objectifs</h3>${r.goals.length?`<ul class="bal-l">${r.goals.map(g=>{const p=g.target?Math.min(100,g.saved/g.target*100):0,dd=g.id in pg?g.saved-pg[g.id]:null;return `<li><span>${esc(g.name)}</span><small>${p.toFixed(0)} %${dd?` · ${dd>0?'+':'−'}${eur(Math.abs(dd))}`:''}</small><b>${eur(g.saved)}</b></li>`}).join('')}</ul>`:'<p class="mut">Aucun objectif.</p>'}
    <h3 class="group">Placements & intérêts</h3><ul class="bal-l"><li><span>Total des placements (à la génération)</span><b>${eur(r.placements)}</b></li>${r.interests.map(i=>`<li><span>Intérêts ${i.year} · ${esc(pname(i.pid))}</span><b class="pos">${eur(i.amount)}</b></li>`).join('')}</ul>
    <p class="mut">Généré le ${new Date(r.created).toLocaleDateString('fr-FR')}. Instantané : il n’est pas recalculé si vous modifiez les données ensuite.</p>`}

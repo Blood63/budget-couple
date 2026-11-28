@@ -1,2 +1,4 @@
 rates-report.md
 __pycache__/
+node_modules/
+app.bundle.js
