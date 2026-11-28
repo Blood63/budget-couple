@@ -2,6 +2,7 @@
 Données fictives, réseau externe limité à l'origine locale et au faux Supabase."""
 import subprocess,time,json,os,sys
 sys.path.insert(0,os.path.dirname(__file__))
+import pwpatch
 from fake_supabase import Fake
 from playwright.sync_api import sync_playwright
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');PORT=18781

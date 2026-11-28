@@ -1,4 +1,5 @@
 """Charge axe-core depuis l'origine de l'appli (compatible CSP script-src 'self')."""
+import pwpatch  # wait_for_function sous CSP
 import os,shutil
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
 DEST=os.path.join(ROOT,'tests','vendor','axe.min.js')

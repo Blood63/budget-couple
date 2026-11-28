@@ -1,3 +1,4 @@
+import pwpatch  # attend wait_for_function sous CSP
 import json,threading,urllib.parse
 class Fake:
   """Faux PostgREST : une table budget_spaces en mémoire, avec écriture conditionnelle."""

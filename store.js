@@ -149,7 +149,9 @@ function mergeKeys(r,a,b,k,B0){const A=a[k],B=b[k],o={},def=B0[k]||{};let su=Mat
    d'un an ne peut pas ressusciter un élément dont la pierre tombale a été purgée. Inversement,
    une saisie jamais synchronisée et plus vieille que la coupe de l'autre appareil peut être
    écartée — d'où l'intérêt de laisser la synchro se faire régulièrement. */
-const TOMB_DAYS=365,tombstoneCutoff=now=>now-TOMB_DAYS*864e5;
+const TOMB_DAYS=365;
+const tombstoneCutoff=now=>{const t=now-TOMB_DAYS*864e5,d=new Date(t);
+  return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())};
 /* Retire les tombstones plus vieilles que la limite et avance tombCut. Aucun élément vivant
    n'est touché. À n'appeler que lors d'une sauvegarde / synchro saine (pas à l'ouverture d'un
    très vieux fichier). */

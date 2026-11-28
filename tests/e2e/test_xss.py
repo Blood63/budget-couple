@@ -3,6 +3,8 @@ n'est interprétée comme du HTML. 14 écrans + feuilles de saisie, clair et som
 réseau externe bloqué (aucun Supabase réel)."""
 import subprocess,time,json,os,sys,copy,tempfile
 from playwright.sync_api import sync_playwright
+import sys,os;sys.path.insert(0,os.path.dirname(__file__))
+import pwpatch
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');PORT=18776
 srv=subprocess.Popen(['python3','-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 URL=f'http://localhost:{PORT}/'

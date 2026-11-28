@@ -135,7 +135,8 @@ a.equal(S.canon(S.mergeData(m1,m1)),S.canon(m1));console.log('OK');
 {const now=Date.UTC(2026,10,28),cut=now-365*864e5;
  const d={deleted:{vieux:now-366*864e5,limite:cut,recent:now-864e5},fixed:[{id:'f'}]};
  a.equal(S.purgeTombstones(d,now),1);a.deepEqual(Object.keys(d.deleted).sort(),['limite','recent']);
- a.deepEqual(d.fixed,[{id:'f'}]);a.equal(d.tombCut,cut);a.equal(S.tombstoneCutoff(now),cut);
+ a.deepEqual(d.fixed,[{id:'f'}]);a.equal(d.tombCut,S.tombstoneCutoff(now));
+ a.ok(d.tombCut<=cut&&cut-d.tombCut<864e5,'coupe alignée au jour UTC');
  a.equal(S.purgeTombstones({},now),0);
  // 3 000 tombstones de 14 mois + quelques récentes
  const big={deleted:{},fixed:[{id:'live',u:now,c:1}]};
