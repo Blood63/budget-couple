@@ -1,13 +1,13 @@
 'use strict';
 /* Budget Couple — modèle de données, migrations et fusion (fonctions pures, testables). */
 const DATA_VERSION=16;
-const LISTS=['months','goals','fixed','misc','placements','incomes','settlements','positions','valuations','dismissed','accounts','insurances','interests','movements','reports','imports','catrules','debts','annuals','loans','networth','subsoff'];
-const SCAL=['names','ratio','transfer','reminderDay','births','tax','notify','catBudget'];
+const LISTS=['months','goals','fixed','misc','placements','incomes','settlements','positions','valuations','dismissed','accounts','insurances','interests','movements','reports','imports','catrules','debts','annuals','loans','networth','subsoff','tripExp'];
+const SCAL=['names','ratio','transfer','reminderDay','births','tax','notify','catBudget','aptSim','tripSim','carSim'];
 const CAT_FIXED=[['logement','Logement'],['energie','Énergie'],['transport','Transport'],['assurance','Assurances'],['abonnement','Abonnements'],['credit','Crédit'],['sante','Santé'],['autre','Autre']];
 const CAT_MISC=[['courses','Courses'],['resto','Restaurants'],['loisirs','Loisirs'],['shopping','Shopping'],['transport','Transport'],['sante','Santé'],['maison','Maison'],['cadeaux','Cadeaux'],['autre','Autre']];
 /* v13 : aucune donnée personnelle par défaut (nouveaux espaces vides) */
 const NAMES0={p1:'Personne 1',p2:'Personne 2'},BIRTHS={p1:'',p2:''},TAX0={mode:'separe',children:0,childOf:'p1'};
-const blankData=()=>({debts:[],annuals:[],loans:[],networth:[],subsoff:[],imports:[],catrules:[],accounts:[],insurances:[],interests:[],movements:[],reports:[],notify:{reports:false},births:{...BIRTHS},tax:{...TAX0},dismissed:[],version:DATA_VERSION,names:{...NAMES0},catBudget:{},ratio:50,months:[],goals:[],fixed:[],transfer:{from:'p2',amount:0,label:''},reminderDay:1,
+const blankData=()=>({debts:[],annuals:[],loans:[],networth:[],subsoff:[],imports:[],catrules:[],accounts:[],insurances:[],interests:[],movements:[],reports:[],notify:{reports:false},births:{...BIRTHS},tax:{...TAX0},tripExp:[],aptSim:{},tripSim:{},carSim:{},dismissed:[],version:DATA_VERSION,names:{...NAMES0},catBudget:{},ratio:50,months:[],goals:[],fixed:[],transfer:{from:'p2',amount:0,label:''},reminderDay:1,
   budget:{},misc:[],placements:[],incomes:[],settlements:[],deleted:{},su:{},suk:{},
   budgetU:{},history:[],updated:0,tombCut:0});
 /* Migrations : chaque étape prend les données de la version précédente.
@@ -58,7 +58,7 @@ const MIGRATIONS={
   12:d=>{if(!Array.isArray(d.debts))d.debts=[];return d},
   /* v13 : plafond optionnel par catégorie de dépenses diverses ({categorie: montant}) — additif */
   13:d=>{if(!d.catBudget||typeof d.catBudget!=='object'||Array.isArray(d.catBudget))d.catBudget={};return d},
-  14:d=>{['annuals','loans','networth','subsoff'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});return d},
+  14:d=>{['annuals','loans','networth','subsoff','tripExp'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});return d},
   /* v15 : mois de suivi des charges annuelles (permet l'état « en retard ») — additif, jamais d'écrasement */
   /* v16 : horodatage par sous-clé des réglages (suk = {'names.p1': t, …}) — additif */
   /* v16 : horodatage par sous-clé (suk). Table créée si besoin ; les sous-clés manquantes

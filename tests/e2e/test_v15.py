@@ -54,7 +54,7 @@ try:
   assert 'décembre 2027' in norm(pg.locator('#sec-annuels').inner_text())
   # ---------- 2) Précaution ----------
   pg.evaluate("go('epargne')");pg.wait_for_timeout(250);P=pg.evaluate('precauData()');t=norm(pg.locator('#precau').inner_text());print('PREC',P['months'],t.replace('\n',' | ')[:200])
-  assert P['available']==7000 and abs(P['monthly']-(819.99+P['misc']))<1e-6 and 'mois' in t and '7 000,00 €' in t and 'recommand' not in t.lower()
+  assert P['available']==7000 and abs(P['annual']-140)<1e-6 and abs(P['monthly']-(819.99+140+P['misc']))<1e-6 and 'mois' in t and '7 000,00 €' in t and 'recommand' not in t.lower()
   assert pg.locator('#precau [role=meter]').get_attribute('aria-valuenow')
   pg.locator('#precau').screenshot(path=OUT+'/v15-2-precaution.png')
   # ---------- 3) Crédits ----------

@@ -22,7 +22,7 @@ function reportNotify(r){if(!D.notify?.reports||!('Notification' in window)||Not
 const seenRep=()=>{try{return JSON.parse(localStorage.getItem('bc-rep-seen')||'[]')}catch{return[]}};
 function reportCard(){const pm=prevMonthOf(curMonth()),r=D.reports.find(x=>x.month===pm);if(!r||new Date().getDate()>7||seenRep().includes(r.id))return'';const ep=r.savings.p1+r.savings.p2,d=ep-r.prevSavings;
   return `<div class="card rep-card"><h2>${ic('chart',18)} Bilan de ${monthLabel(r.month)}</h2><div class="hero-grid"><div><small>Épargné</small>${money(ep)}</div><div><small>vs mois précédent</small><b class="${d>=0?'pos':'neg'}">${d>=0?'+':'−'}${eur(Math.abs(d))}</b></div></div>
-   <div class="f2"><button class="btn small" data-rep="${r.id}">Voir le bilan</button><button class="btn ghost small" data-rep-seen="${r.id}">Plus tard</button></div></div>`}
+   <div class="f2"><button class="btn small" data-rep="${esc(r.id)}">Voir le bilan</button><button class="btn ghost small" data-rep-seen="${esc(r.id)}">Plus tard</button></div></div>`}
 function reportHtml(r){const ep=r.savings.p1+r.savings.p2,d=ep-r.prevSavings,prev=D.reports.find(x=>x.month===prevMonthOf(r.month)),pg=Object.fromEntries((prev?.goals||[]).map(g=>[g.id,g.saved]));
   const pname=pid=>{const p=D.placements.find(x=>x.id===pid);return p?(p.name||ptype(p.type)[1]):'Placement'};
   return `<div class="hero-grid"><div><small>Épargné</small><b>${eur(ep)}</b></div><div><small>vs ${monthLabel(prevMonthOf(r.month))}</small><b class="${d>=0?'pos':'neg'}">${d>=0?'+':'−'}${eur(Math.abs(d))}</b></div>
@@ -34,10 +34,10 @@ function reportHtml(r){const ep=r.savings.p1+r.savings.p2,d=ep-r.prevSavings,pre
    <h3 class="group">Placements & intérêts</h3><ul class="bal-l"><li><span>Total des placements (à la génération)</span><b>${eur(r.placements)}</b></li>${r.interests.map(i=>`<li><span>Intérêts ${i.year} · ${esc(pname(i.pid))}</span><b class="pos">${eur(i.amount)}</b></li>`).join('')}</ul>
    <p class="mut">Généré le ${new Date(r.created).toLocaleDateString('fr-FR')}. Instantané : il n’est pas recalculé si vous modifiez les données ensuite.</p>`}
 function reportSheet(id){const r=D.reports.find(x=>x.id===id);if(!r)return;const s=seenRep();if(!s.includes(id)){s.push(id);localStorage.setItem('bc-rep-seen',JSON.stringify(s.slice(-36)))}
-  openSheet(`Bilan de ${monthLabel(r.month)}`,reportHtml(r)+`<button class="btn ghost" data-rep-regen="${r.id}">${ic('repeat',16)} Recalculer avec les données actuelles</button>`,()=>{})}
+  openSheet(`Bilan de ${monthLabel(r.month)}`,reportHtml(r)+`<button class="btn ghost" data-rep-regen="${esc(r.id)}">${ic('repeat',16)} Recalculer avec les données actuelles</button>`,()=>{})}
 function vBilans(){const L=[...D.reports].sort((a,b)=>b.month.localeCompare(a.month));
   return `<button class="btn ghost wide" data-goto="annuel">${ic('piggy',18)} Bilan de l’année (dépenses, épargne, intérêts, PER)</button><p class="mut">Un bilan est créé automatiquement le 1er de chaque mois pour le mois écoulé.</p>
-  <div class="list">${L.map(r=>{const ep=r.savings.p1+r.savings.p2;return `<button class="item" data-rep="${r.id}"><span class="grow"><b>${esc(monthLabel(r.month))}</b><small>Épargne ${eur(ep)} · dépenses ${eur(r.misc)}</small></span>${ic('chev',16)}</button>`}).join('')||empty('chart','Le premier bilan apparaîtra le 1er du mois prochain.')}</div>
+  <div class="list">${L.map(r=>{const ep=r.savings.p1+r.savings.p2;return `<button class="item" data-rep="${esc(r.id)}"><span class="grow"><b>${esc(monthLabel(r.month))}</b><small>Épargne ${eur(ep)} · dépenses ${eur(r.misc)}</small></span>${ic('chev',16)}</button>`}).join('')||empty('chart','Le premier bilan apparaîtra le 1er du mois prochain.')}</div>
   <button class="btn ghost wide" id="repNow">Générer le bilan du mois en cours (provisoire)</button>`}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-rep],[data-rep-seen],[data-rep-regen],#repNow');if(!t)return;
   if(t.dataset.rep)reportSheet(t.dataset.rep);

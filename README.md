@@ -37,6 +37,7 @@ Les données sont versionnées (actuellement **v15**) et migrées automatiquemen
 node tests/test_store.js                 # migrations (toutes versions → v16), fusion, ISIN, impôt
 node tests/test_finance.js               # comptes, intérêts par quinzaines, extraction assurance, arrondis au centime
 node tests/test_plan.js                  # charges annuelles, crédits, patrimoine, rappels (plan.js)
+node tests/test_projects.js              # reste à vivre net, appartement, Japon ¥, priorités, bilan, voiture
 node tests/test_quality.js               # indicateur de qualité assurances / contrats
 python3 tests/test_check_rates.py        # script de vérification des taux
 bash tests/sql/run.sh                    # secure.sql / secure_v18.sql sur un Postgres 17 local (jamais le vrai projet)
@@ -95,6 +96,8 @@ finance.js     calculs purs : intérêts, comptes, relevés, assurances, arrondi
 accounts.js  insurance.js  interests.js  reports.js  statements.js  quality.js  charts.js  insights.js  debts.js
 security.js    synchro sécurisée (RPC), changement de code, invitation
 plan.js        calculs purs : charges annuelles, crédits, patrimoine, rappels
+projects.js    calculs purs : reste à vivre net, simulateurs (appart, voyage, voiture)
+ui-projects.js écrans des projets du couple
 v15.js         écrans charges annuelles, crédits, patrimoine, bilan annuel, rappels
 storage.js     documents d'assurance (Supabase Storage privé + repli local)
 app.js         écrans principaux, navigation, saisie
@@ -264,6 +267,24 @@ Après : accès uniquement via les fonctions `get_space` / `save_space` / `sync_
   `connect-src 'self' https://*.supabase.co`, workers et WASM locaux pour pdf.js / tesseract.
 - **CI** : `.github/workflows/ci.yml` (tests Node, SQL Postgres 17, e2e Playwright + axe-core).
 - Service worker `budget-couple-v31`.
+
+## v18 — phase 3 : projets du couple
+- **Reste à vivre net** (Revenus) : revenus − charges fixes − provision des charges annuelles (montant ÷ 12,
+  réparti selon la clé de chaque charge) − mensualités des crédits en cours − épargne. Case « Déjà compté
+  dans mes charges fixes » sur un crédit pour ne pas le soustraire deux fois. La réserve de précaution et les
+  prochains prélèvements de l’Accueil tiennent compte des échéances annuelles et des crédits.
+- **Projets** (Accueil › Projets, ou Objectifs › Simulateurs) : simulateur d’apport appartement (notaire
+  ancien/neuf, mensualité avec assurance, coût du crédit, endettement HCSF 35 %, capacité d’emprunt, date
+  d’atteinte de l’apport), voyage au Japon en yens (taux saisi, enveloppes, dépenses en ¥ ou €, liaison
+  facultative au budget du mois), comparateur voiture comptant / crédit / LOA.
+- **Priorités des objectifs** : boutons Monter / Descendre ; comparaison « rythme indépendant » / « avec report
+  automatique » (l’effort d’un objectif atteint passe au suivant).
+- **Bilan de l’année** : revenus cumulés, charges annuelles payées, intérêts de crédits, taux d’épargne et
+  comparaison avec l’année précédente (« n.s. » quand il n’y a pas de base, jamais de NaN).
+- Données : champs facultatifs `priority`, `inFixed`, `aptSim`, `tripSim`, `carSim`, liste `tripExp` — tous
+  additifs, fusionnés comme les autres réglages et listes. Calculs purs dans `projects.js`, écrans dans
+  `ui-projects.js`, `tests/test_projects.js` et `tests/e2e/test_projets.py`.
+- Service worker `budget-couple-v32`.
 
 ### Mise à jour SQL à faire une fois (vous seul, dans Supabase)
 
