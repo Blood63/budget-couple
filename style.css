@@ -359,7 +359,7 @@ fieldset.feed{border:1px solid rgba(var(--tint),.1);border-radius:var(--r-sm);pa
 @media (max-width:560px){
 .tbl-w:has(.stack){overflow-x:visible}
 .tbl.stack,.tbl.stack tbody,.tbl.stack tr,.tbl.stack th,.tbl.stack td{display:block;width:auto}
-.tbl.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tbl.stack thead{position:absolute;width:1px;height:1px;margin:-1px;clip-path:inset(50%);white-space:nowrap}
 .tbl.stack tr{padding:10px 0;border-bottom:1px solid var(--line)}
 .tbl.stack tbody th{padding:0 0 4px;border:0;text-align:left;font-size:14px;white-space:normal}
 .tbl.stack td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;border:0;text-align:right;white-space:normal}
