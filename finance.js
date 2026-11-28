@@ -346,7 +346,8 @@ function allocCents(total,items){const out={};items.forEach(i=>{out[i.id]=0});
     for(const [,j] of ord){if(rest<=0)break;if(out[open[j].id]<open[j].cap){out[open[j].id]++;rest--}}
     left=rest;break}
   return{alloc:out,left}}
-/* Contrôle d'un montant saisi : vide → null ; illisible → laissé aux validations existantes (ok:true, value:NaN) ;
+/* Contrôle d'un montant saisi : vide → null ;
+   illisible → laissé aux validations existantes (ok:true, value:NaN) ;
    infini ou au-delà de max (100 000 000 € par défaut) → refusé ; sinon arrondi au centime. */
 const AMOUNT_MAX=1e8;
 function amountCheck(str,max=AMOUNT_MAX){const s=String(str??'').replace(/[\s\u00a0\u202f]/g,'').replace(',','.');

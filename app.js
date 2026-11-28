@@ -59,7 +59,8 @@ let revMonth=curMonth();
 const share=(k,s)=>k==='p1'?s/100:1-s/100;
 const incomeOf=(k,m)=>D.incomes.filter(i=>i.person===k&&(i.recurring||i.month===m)).reduce((s,i)=>s+i.amount,0);
 /* Parts des charges au centime ; la part 2 complète le total arrondi (somme exacte, B12) */
-const chargesOf=k=>{const t=D.fixed.reduce((s,f)=>s+(+f.amount||0),0),a=D.fixed.reduce((s,f)=>s+f.amount*share('p1',f.split),0);
+const chargesOf=k=>{const t=D.fixed.reduce((s,f)=>s+(+f.amount||0),0),
+    a=D.fixed.reduce((s,f)=>s+f.amount*share('p1',f.split),0);
   return splitCents(t,a)[k==='p1'?'p1':'p2']};
 const savingOf=(k,m)=>{const e=D.months.find(x=>x.month===m);return e?(k==='p1'?e.a:e.b):0};
 const miscOf=(k,m)=>D.misc.filter(x=>x.date.startsWith(m)).reduce((s,x)=>{const w=x.for||x.payer;return s+x.amount*(w==='common'?share(k,D.ratio):w===k?1:0)},0);
@@ -569,7 +570,8 @@ const catColor=(l,k)=>CAT_COL[Math.max(0,catList(l).findIndex(c=>c[0]===k))%CAT_
 const catOpts=(l,sel)=>catList(l).map(([k,n])=>`<option value="${k}" ${k===sel?'selected':''}>${n}</option>`).join('');
 /* Puces radio : libellés et valeurs toujours échappés (prénoms, banques… viennent de la saisie) */
 const chips=(name,opts,sel,label)=>`<fieldset class="chips"><legend>${esc(label)}</legend>${opts.map(([v,l,col])=>
-  `<label><input type="radio" name="${esc(name)}" value="${esc(v)}" ${v===sel?'checked':''}><span ${col?`style="--cc:${esc(col)}"`:''}>${esc(l)}</span></label>`).join('')}</fieldset>`;
+  `<label><input type="radio" name="${esc(name)}" value="${esc(v)}" ${v===sel?'checked':''}>`+
+  `<span ${col?`style="--cc:${esc(col)}"`:''}>${esc(l)}</span></label>`).join('')}</fieldset>`;
 const paidOpts=()=>[['joint','Compte commun'],['p1',D.names.p1],['p2',D.names.p2]];
 const forOpts=()=>[['common','Nous deux'],['p1',D.names.p1],['p2',D.names.p2]];
 const paidName=k=>k==='joint'?'Compte commun':N(k);
@@ -884,7 +886,8 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.name==='bankF'){bankF=t.value;render()}if(t.name==='histWho'){histF.who=t.value;render()}if(t.name==='goalWho'){goalF=t.value;render()}
   if(t.id==='revMonth'){revMonth=t.value||curMonth();render()}
   if(t.id==='miscMonth'){D.miscMonth=t.value||curMonth();persist();render()}
-  if(t.id==='budgetIn'){D.budget[D.miscMonth||curMonth()]=Math.min(AMOUNT_MAX,Math.max(0,roundCents(num(t.value))));save()}
+  if(t.id==='budgetIn'){const v=Math.min(AMOUNT_MAX,Math.max(0,roundCents(num(t.value))));
+    D.budget[D.miscMonth||curMonth()]=v;save()}
   if(t.id==='notifRep'){if(!('Notification' in window))return;if(t.checked){const p=await Notification.requestPermission().catch(()=>'denied');if(p!=='granted'){t.checked=false;toast('Notifications refusées par le navigateur');return}}D.notify={...(D.notify||{}),reports:t.checked};save();toast(t.checked?'Notification activée':'Notification désactivée');return}
   if(t.id==='imp'){const f=t.files[0];t.value='';try{await backupImport(f)}catch(err){console.error(err);alert('Fichier invalide')}}
 });
@@ -931,9 +934,11 @@ const BIG_CONFIRM={fMisc:'cette dépense',fIncome:'ce revenu'};
 document.addEventListener('submit',e=>{const f=e.target;if(!(f instanceof HTMLFormElement))return;
   for(const el of f.querySelectorAll('input[inputmode=decimal]')){if(/rate|ratio|taux/i.test(el.name))continue;
     const r=amountCheck(el.value);el.setCustomValidity('');
-    if(!r.ok){el.setCustomValidity(r.err);el.reportValidity();el.addEventListener('input',()=>el.setCustomValidity(''),{once:true});
+    if(!r.ok){el.setCustomValidity(r.err);el.reportValidity();
+      el.addEventListener('input',()=>el.setCustomValidity(''),{once:true});
       e.preventDefault();e.stopImmediatePropagation();toast(r.err);return}
     if(r.value!==null&&!Number.isNaN(r.value))el.value=String(r.value).replace('.',',')}
   const what=BIG_CONFIRM[f.id],a=f.elements.amount&&amountCheck(f.elements.amount.value).value;
-  if(what&&a>10000&&!confirm(`Montant de ${eur(a)} pour ${what} : est-ce bien correct ?`)){e.preventDefault();e.stopImmediatePropagation()}
+  if(what&&a>10000&&!confirm(`Montant de ${eur(a)} pour ${what} : est-ce bien correct ?`)){
+    e.preventDefault();e.stopImmediatePropagation()}
 },true);
