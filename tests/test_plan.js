@@ -80,3 +80,27 @@ a.ok(P.backupBody({a:1,miscMonth:'x'})==='{"a":1}');
  a.deepEqual(P.annualLate([A,{amount:5,month:12,since:'2026-01'},{...A,paidYear:2026}],'2026-11').map(x=>x.p.due),['2026-03']);
  a.strictEqual(P.annualTotals([{...A,saved:0}],'2026-11').monthly,480);P.annualPlan({amount:NaN,month:'x',since:'zz'},'2026-11')}
 console.log('plan v15 OK')
+// v18 phase 3 : reste à vivre net, anti-doublon crédits, provision annuelle / 12
+{const P=require('../projects.js');
+ const ann=[{label:'Taxe',amount:900,month:10,split:50}];
+ a.deepStrictEqual(P.annualShare(ann[0]),{monthly:75,p1:37.5,p2:37.5});
+ a.deepStrictEqual(P.annualLoad(ann),{monthly:75,p1:37.5,p2:37.5});
+ const a2={label:'Auto',amount:480,month:3,split:100};
+ a.equal(P.annualLoad([ann[0],a2]).monthly,115);a.equal(P.annualLoad([ann[0],a2]).p1,77.5);
+ const cm='2026-11';
+ const loan={label:'Prêt',owner:'p2',principal:12000,rate:4.2,months:48,start:'2025-01',insurance:0};
+ const L=P.loanLoad([loan],cm,55);a.ok(L.extra>0&&L.extra===L.extraP2);a.equal(L.extraP1,0);
+ const pay=L.extra;
+ const counted={...loan,inFixed:true};a.deepEqual(P.loanLoad([counted],cm,55).extra,0);
+ a.equal(P.loanLoad([counted],cm,55).all,pay,'le crédit reste visible mais n’est pas recompté');
+ const d={annuals:ann,loans:[loan],ratio:55};
+ const load=P.livingLoad(d,cm);a.equal(load.annual,75);a.equal(load.loan,pay);a.equal(load.total,P.pr2(75+pay));
+ // Alice 2400 − 668 charges − 37,50 provision − 0 crédit − 450 épargne
+ a.equal(P.livingRest(2400,668,450,load,'p1'),P.pr2(2400-668-450-load.p1));
+ const both=P.livingRest(5000,1204.19,800,load,'couple');
+ a.equal(both,P.pr2(5000-1204.19-800-load.total));
+ const up=P.upcomingDebits({fixed:[{id:'f',label:'Loyer',amount:950,day:5}],annuals:ann,loans:[loan]},
+   '2026-11-28');
+ a.ok(up.some(x=>x.kind==='fixed'&&x.label==='Loyer'));
+ a.ok(up.some(x=>x.kind==='loan'&&x.amount===pay));
+ console.log('reste à vivre net + anti-doublon OK',load.total)}

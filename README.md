@@ -95,6 +95,8 @@ finance.js     calculs purs : intérêts, comptes, relevés, assurances, arrondi
 accounts.js  insurance.js  interests.js  reports.js  statements.js  quality.js  charts.js  insights.js  debts.js
 security.js    synchro sécurisée (RPC), changement de code, invitation
 plan.js        calculs purs : charges annuelles, crédits, patrimoine, rappels
+projects.js    calculs purs : reste à vivre net, simulateurs (appart, voyage, voiture)
+ui-projects.js écrans des projets du couple
 v15.js         écrans charges annuelles, crédits, patrimoine, bilan annuel, rappels
 storage.js     documents d'assurance (Supabase Storage privé + repli local)
 app.js         écrans principaux, navigation, saisie

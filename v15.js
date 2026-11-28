@@ -36,14 +36,17 @@ function annualSheet(id){const a=D.annuals.find(x=>x.id===id)||{month:+curMonth(
     closeSheet();save();toast('Charge annuelle enregistrée')})})}
 /* ---------- 2) Épargne de précaution (Épargne) ---------- */
 function precauData(){const fixed=D.fixed.reduce((s,f)=>s+(+f.amount||0),0),am=avgMisc(3),liv=D.placements.filter(p=>LIVRETS.includes(p.type));
-  return{...precaution(liv.reduce((s,p)=>s+placValue(p),0),fixed+am.avg),fixed,misc:am.avg,miscMonths:am.months,count:liv.length}}
+  const L=typeof livingLoad==='function'?livingLoad(D,curMonth()):{annual:0,loan:0,total:0};
+  const monthly=fixed+am.avg+L.total;
+  return{...precaution(liv.reduce((s,p)=>s+placValue(p),0),monthly),fixed,misc:am.avg,miscMonths:am.months,
+    count:liv.length,annual:L.annual,loan:L.loan}}
 function precauCard(){const P=precauData();if(P.level==='none')return `<div class="card v15" id="precau"><h2>${ic('shield',18)} Épargne de précaution</h2><p class="mut">Ajoutez vos charges fixes ou quelques dépenses pour estimer combien de mois de dépenses vos livrets couvrent.</p></div>`;
   const w=Math.min(100,P.months/6*100),txt={critical:'Moins d’un mois de dépenses de côté : un imprévu (panne, réparation) serait difficile à absorber sans découvert.',low:'Entre 1 et 3 mois de dépenses : c’est un début. Le repère souvent cité est de 3 à 6 mois.',ok:'Vous êtes dans la fourchette souvent citée de 3 à 6 mois de dépenses.',high:'Au-delà de 6 mois : la réserve dépasse le repère habituel ; c’est un choix personnel selon votre situation.'}[P.level];
   return `<div class="card v15" id="precau"><h2>${ic('shield',18)} Épargne de précaution</h2>
   <div class="row-b"><div><div class="big num">${fr1(P.months)} mois</div><small class="mut">de dépenses couvertes par vos livrets</small></div><span class="tag lv-${P.level}">${{critical:'À constituer',low:'En cours',ok:'Dans le repère',high:'Au-delà du repère'}[P.level]}</span></div>
   <div class="gauge" role="meter" aria-label="Mois de dépenses couverts" aria-valuemin="0" aria-valuemax="6" aria-valuenow="${Math.min(6,+P.months.toFixed(1))}" aria-valuetext="${fr1(P.months)} mois sur un repère de 3 à 6 mois"><b class="zone"></b><i class="lv-${P.level}" style="width:${w}%"></i></div>
   <div class="gauge-l" aria-hidden="true"><span>0</span><span>3 mois</span><span>6 mois +</span></div>
-  <p>${txt}</p><ul class="bal-l"><li><span>Livrets disponibles (${P.count})</span><b>${eur(P.available)}</b></li><li><span>Dépenses mensuelles</span><b>${eur(P.monthly)}</b><small>${eur(P.fixed)} de charges fixes${P.miscMonths?` + ${eur(P.misc)} de dépenses diverses (moyenne ${P.miscMonths} mois)`:''}</small></li><li><span>Repère 3 à 6 mois</span><b>${eur(P.low)} – ${eur(P.high)}</b></li></ul>
+  <p>${txt}</p><ul class="bal-l"><li><span>Livrets disponibles (${P.count})</span><b>${eur(P.available)}</b></li><li><span>Dépenses mensuelles</span><b>${eur(P.monthly)}</b><small>${eur(P.fixed)} de charges fixes${P.annual?` + ${eur(P.annual)} de provision annuelle`:''}${P.loan?` + ${eur(P.loan)} de crédits`:''}${P.miscMonths?` + ${eur(P.misc)} de dépenses diverses (moyenne ${P.miscMonths} mois)`:''}</small></li><li><span>Repère 3 à 6 mois</span><b>${eur(P.low)} – ${eur(P.high)}</b></li></ul>
   <p class="mut note">Calcul indicatif et pédagogique, pas un conseil : seuls les livrets (A, LDDS, LEP, CEL, Livret Jeune) sont comptés, car disponibles à tout moment.</p></div>`}
 /* ---------- 3) Crédits + 4) Patrimoine net (vue « Patrimoine ») ---------- */
 const OWN=o=>o==='joint'?'common':o==='p1'||o==='p2'?o:'common';
@@ -79,9 +82,10 @@ function loanSheet(id){const l=D.loans.find(x=>x.id===id)||{owner:'common',start
    <div class="f2"><label>Durée (mois)<input name="months" type="number" min="1" max="600" value="${l.months||''}" required></label><label>1re échéance<input name="start" type="month" value="${l.start||''}" required></label></div>
    <div class="f2"><label>Mensualité hors assurance (€)<input name="payment" inputmode="decimal" value="${l.payment||''}" placeholder="calculée si vide"></label><label>Assurance (€/mois)<input name="insurance" inputmode="decimal" value="${l.insurance||''}" placeholder="0"></label></div>
    <label>Emprunteur<select name="owner">${ownerOpts(OWN(l.owner))}</select></label>
+   <label class="chk"><input type="checkbox" name="inFixed" ${l.inFixed?'checked':''}> Déjà compté dans mes charges fixes</label>
    <p class="mut" id="loanPrev" aria-live="polite"></p>
    <button class="btn">Enregistrer</button>${id?`<button type="button" class="btn danger" data-del="loans|${id}">${ic('trash',16)} Supprimer</button>`:''}</form>`,()=>{
-   const F=$('#fLoan'),val=()=>{const v=fd(F);return{label:v.label.trim(),principal:r2(num(v.principal)),rate:Math.max(0,num(v.rate)),months:parseInt(v.months)||0,start:v.start,payment:r2(num(v.payment)),insurance:r2(Math.max(0,num(v.insurance))),owner:v.owner}},
+   const F=$('#fLoan'),val=()=>{const v=fd(F);return{label:v.label.trim(),principal:r2(num(v.principal)),rate:Math.max(0,num(v.rate)),months:parseInt(v.months)||0,start:v.start,payment:r2(num(v.payment)),insurance:r2(Math.max(0,num(v.insurance))),owner:v.owner,inFixed:!!F.inFixed?.checked}},
     prev=()=>{const o=val();if(!(o.principal>0&&o.months>0&&o.start)){$('#loanPrev').textContent='';return}const S=loanSchedule(o);$('#loanPrev').textContent=S.error||`Mensualité ${eur(S.payment)} · fin ${monthLabel(S.end)} · intérêts ${eur(S.totalInterest)}${S.totalInsurance?` · assurance ${eur(S.totalInsurance)}`:''}`};
    F.addEventListener('input',prev);prev();
    F.addEventListener('submit',e=>{e.preventDefault();const o=val();if(!o.label||!(o.principal>0)||!(o.months>0)||!o.start)return toast('Complétez libellé, capital, durée et date');const S=loanSchedule(o);if(S.error)return toast(S.error);

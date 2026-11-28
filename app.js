@@ -69,15 +69,19 @@ const miscOf=(k,m)=>D.misc.filter(x=>x.date.startsWith(m)).reduce((s,x)=>{const 
 function summary(k,m){const rev=incomeOf(k,m),ch=chargesOf(k),ep=savingOf(k,m),mi=miscOf(k,m);return{rev,ch,ep,mi,rest:rev-ch-ep,pct:rev?ep/rev*100:0}}
 /* ---------- Onglet Revenus ---------- */
 function vRevenus(){
-  const m=revMonth,a=summary('p1',m),b=summary('p2',m),c={rev:a.rev+b.rev,ch:a.ch+b.ch,ep:a.ep+b.ep,mi:a.mi+b.mi};c.rest=c.rev-c.ch-c.ep;c.pct=c.rev?c.ep/c.rev*100:0;
+  const m=revMonth,{a,b,c}=typeof coupleSummary==='function'?coupleSummary(m):(function(){const a=summary('p1',m),b=summary('p2',m),c={rev:a.rev+b.rev,ch:a.ch+b.ch,ep:a.ep+b.ep,mi:a.mi+b.mi};c.rest=c.rev-c.ch-c.ep;c.pct=c.rev?c.ep/c.rev*100:0;return{a,b,c}})();
   const person=(k,s)=>`<div class="card pcard" style="--pc:${COL[k]}"><div class="pname"><span class="dot"></span>${esc(N(k))}</div>
-    <div class="kv"><span>Revenus</span>${money(s.rev)}</div><div class="kv"><span>Charges</span>${money(-s.ch,'neg')}</div><div class="kv"><span>Épargne</span>${money(-s.ep,'acc')}</div>
-    <div class="kv big"><span>Reste à vivre</span>${money(s.rest,s.rest<0?'neg':'')}</div>${bar(s.pct*2,'thin')}<div class="mut">${s.pct.toFixed(0)} % épargné</div></div>`;
+    <div class="kv"><span>Revenus</span>${money(s.rev)}</div><div class="kv"><span>Charges</span>${money(-s.ch,'neg')}</div>
+    ${s.ann?`<div class="kv"><span>Provision annuelle</span>${money(-s.ann,'neg')}</div>`:''}
+    ${s.loan?`<div class="kv"><span>Crédits</span>${money(-s.loan,'neg')}</div>`:''}
+    <div class="kv"><span>Épargne</span>${money(-s.ep,'acc')}</div>
+    <div class="kv big"><span>Reste à vivre</span>${money(s.rest,s.rest<0?'neg':'')}</div>${bar(s.pct*2,'thin')}<div class="mut">${s.pct.toFixed(0)} % épargné</div>${typeof ravLines==='function'?ravLines(s):''}</div>`;
   const lines=k=>{const L=D.incomes.filter(i=>i.person===k&&(i.recurring||i.month===m));return L.map(i=>`<button class="item" data-edit-income="${i.id}"><span class="avatar" style="--pc:${COL[k]}">${ic(i.recurring?'repeat':'calendar',16)}</span>
     <span class="grow"><b>${esc(i.label)}</b><small>${esc(N(k))} · ${i.recurring?'Chaque mois':'Ponctuel · '+monthLabel(i.month)}</small></span>${money(i.amount,'pos')}</button>`).join('')};
   return `<div class="monthbar"><input type="month" id="revMonth" value="${m}" aria-label="Mois"></div>
   <div class="card hero"><small>Reste à vivre du couple · ${monthLabel(m)}</small><div class="hero-n">${money(c.rest,c.rest<0?'neg':'')}</div>
    <div class="hero-grid"><div><small>Revenus</small>${money(c.rev)}</div><div><small>Charges</small>${money(c.ch)}</div><div><small>Épargne</small>${money(c.ep)}</div><div><small>Taux d’épargne</small><span class="num">${c.pct.toFixed(0)} %</span></div></div>
+   ${typeof ravHeroDetail==='function'?ravHeroDetail(c):''}
    ${c.mi?`<p class="mut">Dont déjà dépensé en dépenses diverses : ${eur(c.mi)} · reste ${eur(c.rest-c.mi)}</p>`:''}</div>
   <div class="two">${person('p1',a)}${person('p2',b)}</div>
   ${sec('Revenus du mois',addBtn('addIncome'))}<div class="list">${lines('p1')+lines('p2')||empty('wallet','Ajoute vos salaires, primes et autres revenus.')}</div>
@@ -634,12 +638,13 @@ function catAlertCard(){const now=new Date(),L=capsOf(curMonth(),now.getDate(),n
   return `<section class="card alert-card" aria-labelledby="capAlH"><div class="row-b"><h2 id="capAlH">${ic('alert',18)} Plafonds de catégorie</h2><button type="button" class="link" data-goto="budget" data-seg-to="diverses">Voir</button></div>
    <ul class="plain-list">${L.slice(0,3).map(c=>`<li><b>${esc(catName('misc',c.key))}</b> : ${c.status==='over'?`<span class="neg">dépassé de ${eur(-c.left)}</span> (${eur(c.spent)} / ${eur(c.cap)})`:c.status==='risk'?`reste ${eur(c.left)} (${eur(c.perDay)}/jour), projection ${eur(c.projection)} pour ${eur(c.cap)}`:`reste ${eur(c.left)} sur ${eur(c.cap)} (${eur(c.perDay)}/jour)`}</li>`).join('')}</ul></section>`}
 /* ---------- Tableau de bord ---------- */
-function nextCharges(n=5){const t=new Date(),today=t.getDate(),last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();
+function nextCharges(n=5){if(typeof upcomingDebits==='function')return upcomingDebits(D,new Date(),n);
+  const t=new Date(),today=t.getDate(),last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();
   return D.fixed.filter(f=>f.day).map(f=>{const q=nextChargeInDays(f.day,today,last);return{...f,day:q.day,inDays:q.inDays}}).sort((a,b)=>a.inDays-b.inDays).slice(0,n)}
 function onboarding(){const steps=[[D.incomes.length,'Ajouter vos revenus','budget','revenus'],[D.fixed.length,'Ajouter vos charges fixes','budget','fixes'],[D.goals.length,'Créer un objectif','objectifs'],[sbOn(),'Synchroniser vos deux téléphones','reglages']];
   if(steps.every(x=>x[0]))return'';return `<div class="card"><h2>Pour bien démarrer</h2><ol class="steps">${steps.map(([ok,l,t,sg])=>`<li class="${ok?'done':''}"><button class="link" data-goto="${t}" ${sg?`data-seg-to="${sg}"`:''}>${ok?'✓ ':''}${l}</button></li>`).join('')}</ol></div>`}
 function vAccueil(){
-  const m=curMonth(),a=summary('p1',m),b=summary('p2',m),rest=a.rest+b.rest,rev=a.rev+b.rev,ep=a.ep+b.ep,bud=D.budget[m]||0,spent=D.misc.filter(x=>x.date.startsWith(m)).reduce((s,x)=>s+x.amount,0),C=compute();
+  const m=curMonth(),S=typeof coupleSummary==='function'?coupleSummary(m):null,a=S?S.a:summary('p1',m),b=S?S.b:summary('p2',m),rest=S?S.c.rest:a.rest+b.rest,rev=a.rev+b.rev,ep=a.ep+b.ep,bud=D.budget[m]||0,spent=D.misc.filter(x=>x.date.startsWith(m)).reduce((s,x)=>s+x.amount,0),C=compute();
   const goals=[...D.goals].map(g=>({g,p:g.target?Math.min(100,C.saved[g.id]/g.target*100):0})).sort((x,y)=>y.p-x.p).slice(0,4);
   const nc=nextCharges();
   // au plus 3 actions prioritaires en tête (découvert, plafonds, échéances d'assurance, valorisations, intérêts, bilan) ; le reste dans « Plus »
@@ -649,6 +654,7 @@ function vAccueil(){
   <div class="card hero"><small>Reste à vivre du couple · ${monthLabel(m)}</small><div class="hero-n">${money(rest,rest<0?'neg':'')}</div>
    <div class="hero-grid"><div><small>Revenus</small>${money(rev)}</div><div><small>Épargné ce mois</small>${money(ep)}</div>
    <div><small>Dépenses diverses</small>${money(spent)}${bud?`<small> / ${eur(bud)}</small>`:''}</div><div><small>Taux d’épargne</small><span class="num">${rev?(ep/rev*100).toFixed(0):0} %</span></div></div>
+   ${S&&typeof ravHeroDetail==='function'?ravHeroDetail(S.c):''}
    ${bud?bar(spent/bud*100,spent>bud?'over':''):''}</div>
   ${safeSpendCard()}
   <button class="btn wide" id="quickAdd">${ic('plus',18)} Ajouter une dépense</button>
@@ -659,7 +665,9 @@ function vAccueil(){
   ${D.fixed.length||D.misc.length||D.settlements.length||D.transfer.amount?balanceCard(m):''}
   ${typeof debtCard==='function'?debtCard():''}
   ${sec('Prochains prélèvements',`<button class="link" data-goto="budget" data-seg-to="fixes">Tout voir</button>`)}
-  <div class="list">${nc.map(f=>`<div class="item"><span class="day" aria-hidden="true">${f.day}</span><span class="grow"><b>${esc(f.label)}</b><small>${f.inDays===0?'Aujourd’hui':f.inDays===1?'Demain':`Dans ${f.inDays} jours`} · ${esc(paidName(f.paidBy))}</small></span>${money(f.amount)}</div>`).join('')||empty('calendar','Ajoute des charges avec un jour de prélèvement.')}</div>
+  <div class="list">${nc.map(f=>{const when=f.inDays===0?'Aujourd’hui':f.inDays===1?'Demain':`Dans ${f.inDays} jours`;
+    const who=f.kind==='annual'?'échéance annuelle':f.kind==='loan'?(f.inFixed?'crédit (déjà en charges)':'crédit'):(typeof paidName==='function'?paidName(f.paidBy):'');
+    return `<div class="item"><span class="day" aria-hidden="true">${f.day}</span><span class="grow"><b>${esc(f.label)}</b><small>${when}${who?` · ${esc(who)}`:''}</small></span>${money(f.amount)}</div>`}).join('')||empty('calendar','Ajoute des charges avec un jour de prélèvement.')}</div>
   ${sec('Objectifs',`<button class="link" data-goto="objectifs">Tout voir</button>`)}
   <div class="list">${goals.map(({g,p})=>`<button class="item col" data-edit-goal="${g.id}"><span class="row-b"><b>${esc(g.name)}</b><span class="pct" style="--pc:${COL[g.owner]}">${p.toFixed(0)} %</span></span>${bar(p,p>=100?'done':'')}<small>${eur(C.saved[g.id])} sur ${eur(g.target)}</small></button>`).join('')||empty('target','Aucun objectif pour l’instant.')}</div>
   <nav class="shortcuts" aria-label="Raccourcis"><button data-goto="assurances">${ic('shield',18)}<span>Assurances</span></button><button data-goto="epargne" data-scroll="sec-interets">${ic('trend',18)}<span>Intérêts</span></button><button data-goto="bilans">${ic('chart',18)}<span>Bilans</span></button><button data-goto="budget" data-seg-to="comptes">${ic('wallet',18)}<span>Comptes</span></button><button data-goto="patrimoine">${ic('home',18)}<span>Patrimoine</span></button><button data-goto="annuel">${ic('piggy',18)}<span>Bilan annuel</span></button></nav>

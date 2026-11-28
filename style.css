@@ -338,3 +338,4 @@ fieldset.feed{border:1px solid rgba(var(--tint),.1);border-radius:var(--r-sm);pa
   transition:transform .25s var(--ease),visibility 0s}
 @media (prefers-reduced-motion:reduce){.toast,.toast.show{transition:none}}
 .legend-l button{box-sizing:border-box} /* v18 : le bouton de légende ne dépasse plus de son cadre */
+.rav-break{margin:8px 0 0;font-size:13px;line-height:1.35}
