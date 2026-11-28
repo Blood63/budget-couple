@@ -39,7 +39,7 @@ function coupleSummary(m) {
 const fv = v => esc(v === null || v === undefined ? '' : String(v).replace('.', ','));
 /* Nombres affichés à la française : 1 décimale au plus, virgule. */
 const dec1 = n => (+n || 0).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
-const pct1 = n => `${dec1(n)} %`;
+const pct1 = n => `${dec1(n)}\u00a0%`;
 const yen = n => `${Math.round(+n || 0).toLocaleString('fr-FR')} ¥`;
 function projectsHubLinks() {
   return `<nav class="proj-links" aria-label="Projets du couple">
@@ -58,6 +58,16 @@ function vAppart() {
   const badge = S.borrowed
     ? `<p class="${S.conform ? 'pos' : 'neg'}" role="status">${S.conform ? 'Conforme ≤ 35 %' : 'Dépassement'} · endettement projeté ${pct1(S.debtRatio)} (HCSF ${S.hcsf} %)</p>`
     : '';
+  /* Comparaison avec l'autre moment d'achat (lecture seule, mêmes hypothèses). */
+  const A = aptSim(
+    Object.assign({ month: curMonth(), netIncome: cur.netIncome, existingLoan: cur.existingLoan }, cur, {
+      buyAt: S.buyAt === 'now' ? 'target' : 'now'
+    })
+  );
+  const aptAlt =
+    A.borrowed !== S.borrowed || A.monthly !== S.monthly
+      ? `<p class="mut apt-alt">Pour comparaison, ${A.buyAt === 'now' ? 'en achetant maintenant avec l’apport actuel' : 'en achetant à l’apport cible'} (${eur(A.depositUsed)}) : emprunt ${eur(A.borrowed)}, mensualité ${eur(A.monthly)}, endettement ${pct1(A.debtRatio)}.</p>`
+      : '';
   const reach =
     S.monthsToDeposit == null
       ? 'Indiquez un effort d’épargne pour estimer la date d’apport.'
@@ -73,6 +83,7 @@ function vAppart() {
       <label>Frais annexes / garantie (€)<input name="extras" inputmode="decimal" value="${fv(cur.extras ?? '')}" placeholder="0"></label></div>
     <div class="f2"><label>Apport actuel (€)<input name="deposit" inputmode="decimal" value="${fv(cur.deposit ?? '')}"></label>
       <label>Apport cible (€)<input name="depositTarget" inputmode="decimal" value="${fv(cur.depositTarget ?? '')}"></label></div>
+    <div class="f2"><label>Moment de l’achat simulé<select name="buyAt"><option value="target" ${S.buyAt === 'target' ? 'selected' : ''}>À l’apport cible (par défaut)</option><option value="now" ${S.buyAt === 'now' ? 'selected' : ''}>Maintenant, avec l’apport actuel</option></select></label></div>
     <div class="f2"><label>Taux d’intérêt annuel (%)<input name="rate" inputmode="decimal" value="${fv(cur.rate ?? '3,5')}"></label>
       <label>Assurance emprunteur (% / an)<input name="insurance" inputmode="decimal" value="${fv(cur.insurance ?? '0,34')}"></label></div>
     <div class="f2"><label>Durée<select name="years">${[15, 20, 25].map(y => `<option value="${y}" ${+cur.years === y || (!cur.years && y === 25) ? 'selected' : ''}>${y} ans</option>`).join('')}</select></label>
@@ -85,11 +96,13 @@ function vAppart() {
     <ul class="bal-l">
       <li><span>Frais de notaire estimés</span><b>${eur(S.notary)}</b><small>${pct1(S.notaryRate)}</small></li>
       <li><span>Besoin total à financer</span><b>${eur(S.total)}</b></li>
+      <li><span>Apport retenu pour le calcul</span><b>${eur(S.depositUsed)}</b><small>${S.buyAt === 'now' ? 'apport actuel (achat maintenant)' : S.depositUsed > S.deposit ? 'apport cible (achat une fois l’apport réuni)' : 'apport actuel (la cible est déjà atteinte)'}</small></li>
       <li><span>Montant emprunté</span><b>${eur(S.borrowed)}</b></li>
       <li><span>Mensualité (capital + intérêts + assurance)</span><b>${eur(S.monthly)}</b><small>${eur(S.payment)} + ${eur(S.insMonthly)} d’assurance</small></li>
       <li><span>Coût total du crédit</span><b>${eur(S.creditCost)}</b></li>
       <li><span>Capacité d’emprunt max. à 35 %</span><b>${eur(S.maxLoan)}</b><small>mensualité max. ${eur(S.maxPayment)}</small></li>
-    </ul>${badge}<p class="mut">${reach}</p></div>`;
+    </ul>${badge}<p class="mut">${reach}</p>${aptAlt}
+    <p class="mut">Simulation indicative à partir de vos hypothèses, ni offre de prêt ni conseil en investissement ou en financement.</p></div>`;
 }
 function aptPrefill() {
   const c = Object.assign({}, D.aptSim || {}),
@@ -115,6 +128,7 @@ function saveApt(F) {
   D.aptSim = {
     price: num(v.price),
     kind: v.kind === 'neuf' ? 'neuf' : 'ancien',
+    buyAt: v.buyAt === 'now' ? 'now' : 'target',
     notary: v.notary === '' ? '' : num(v.notary),
     extras: num(v.extras),
     deposit: num(v.deposit),
@@ -286,9 +300,9 @@ function vVoiture() {
   </form>
   <div class="card" id="carResult"><h2>Comparaison</h2>
     <div class="tbl-w" tabindex="0" role="region" aria-label="Comparateur comptant, crédit et LOA">
-      <table class="tbl cmp-table"><caption class="sr-only">Coût des trois options de financement</caption>
-        <thead><tr><th scope="col">Poste</th>${S.opts.map(o => `<th scope="col">${esc(o.label)}${S.best === o.key ? ' (le plus avantageux)' : ''}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map(([lab, fmt]) => `<tr><th scope="row">${lab}</th>${S.opts.map(o => `<td class="num">${fmt(o)}</td>`).join('')}</tr>`).join('')}</tbody>
+      <table class="tbl cmp-table stack" role="table"><caption class="sr-only">Coût des trois options de financement</caption>
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Poste</th>${S.opts.map(o => `<th scope="col" role="columnheader">${esc(o.label)}${S.best === o.key ? ' (le plus avantageux)' : ''}</th>`).join('')}</tr></thead>
+        <tbody role="rowgroup">${rows.map(([lab, fmt]) => `<tr role="row"><th scope="row" role="rowheader">${lab}</th>${S.opts.map(o => `<td class="num" role="cell" data-label="${esc(o.label)}${S.best === o.key ? ' (le plus avantageux)' : ''}">${fmt(o)}</td>`).join('')}</tr>`).join('')}</tbody>
       </table>
     </div>
     <p class="mut">Le coût net inclut la revente si vous gardez le véhicule (comptant, crédit, ou LOA avec rachat). En restitution, la revente n’est pas comptée.</p>
@@ -330,12 +344,15 @@ function vGoalPriority() {
   D.goals.forEach(g => (effort[g.id] = plannedEffort(g, saved[g.id], cm)));
   const R = projectGoals(D.goals, saved, effort, cm),
     n = R.order.length;
+  /* « 10 mois » et « (septembre 2027) » restent insécables chacun, le retour à la ligne se fait entre les deux. */
   const reach = x =>
-    x.done
-      ? 'atteint'
-      : x.months == null
-        ? 'rythme inconnu (ajoutez une date)'
-        : `${x.months} mois (${monthLabel(x.reach)})`;
+    `<span class="val">${
+      x.done
+        ? 'atteint'
+        : x.months == null
+          ? 'rythme inconnu (ajoutez une date)'
+          : `<span class="nw">${x.months} mois</span> <span class="nw">(${esc(monthLabel(x.reach))})</span>`
+    }</span>`;
   return `<section class="card" id="goalPrio"><h2>Priorités et report d’effort</h2>
     <p class="mut">Classez vos projets. Quand le n° 1 est financé, son effort mensuel passe au suivant.</p>
     <ol class="prio-list">${R.order
@@ -348,11 +365,11 @@ function vGoalPriority() {
       )
       .join('')}</ol>
     <div class="tbl-w" tabindex="0" role="region" aria-label="Rythme indépendant et report automatique">
-      <table class="tbl cmp-table"><thead><tr><th scope="col">Objectif</th><th scope="col">Rythme indépendant</th><th scope="col">Avec report</th><th scope="col">Mois gagnés</th></tr></thead>
-        <tbody>${R.cascade
+      <table class="tbl cmp-table stack" role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Objectif</th><th scope="col" role="columnheader">Rythme indépendant</th><th scope="col" role="columnheader">Avec report</th><th scope="col" role="columnheader">Mois gagnés</th></tr></thead>
+        <tbody role="rowgroup">${R.cascade
           .map(
-            (x, i) => `<tr><th scope="row">${esc(x.name)}</th><td>${reach(R.independent[i])}</td><td>${reach(x)}</td>
-          <td class="num">${x.gained ? x.gained + ' mois' : x.gained === 0 ? '0' : '—'}</td></tr>`
+            (x, i) => `<tr role="row"><th scope="row" role="rowheader">${esc(x.name)}</th><td role="cell" data-label="Rythme indépendant">${reach(R.independent[i])}</td><td role="cell" data-label="Avec report">${reach(x)}</td>
+          <td class="num" role="cell" data-label="Mois gagnés"><span class="nw">${x.gained ? x.gained + ' mois' : x.gained === 0 ? '0' : '—'}</span></td></tr>`
           )
           .join('')}</tbody></table>
     </div>

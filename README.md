@@ -311,7 +311,17 @@ Après : accès uniquement via les fonctions `get_space` / `save_space` / `sync_
   sha256 dans la CSP, vérifiée par `scripts/build.js --check`) ; plus de recalcul de mise en page forcé au
   premier affichage.
 - **Notifications appli fermée (Web Push)** : non activées. Note d’architecture : `docs/web-push.md`.
-- Service worker `budget-couple-v33`.
+- Service worker `budget-couple-v34`.
+
+### v18.1 — contre-audit du 28/11/2026
+
+- **Simulateur appartement** : nouveau choix « Moment de l’achat simulé » (par défaut *à l’apport cible* ;
+  l’autre option garde l’apport actuel). Emprunt, mensualité, assurance et taux d’endettement HCSF suivent
+  l’apport retenu ; une ligne compare avec l’autre option. Champ additif `aptSim.buyAt` (absent = cible).
+- **Mobile (390 / 360 / 320 px)** : le comparateur voiture et le tableau des priorités deviennent des
+  cartes « libellé … valeur » sous 560 px ; plus de nombre ni de mot coupé (`.nw`, `tabular-nums`).
+- **Captures** : les compteurs animés (≈ 650 ms) donnent ~95 % des montants si l’on capture trop tôt.
+  `tests/e2e/shotutil.py` : `reduced_motion='reduce'` + `settle(page)` avant toute capture.
 
 ### Mise à jour SQL à faire une fois (vous seul, dans Supabase)
 

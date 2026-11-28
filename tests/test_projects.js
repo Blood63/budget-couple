@@ -3,7 +3,7 @@ const a=require('assert'),P=require('../projects.js'),Pl=require('../plan.js');
 const r2=x=>Math.round(x*100)/100;
 
 // --- 3.2 apport appartement (vérifié à la main) ---
-{const p=P.aptSim({price:250000,kind:'ancien',notary:'',extras:2000,deposit:40000,depositTarget:50000,
+{const p=P.aptSim({price:250000,kind:'ancien',notary:'',extras:2000,deposit:40000,depositTarget:50000,buyAt:'now',
   rate:3.5,insurance:0.34,years:25,netIncome:5000,existingLoan:272.02,effort:800,month:'2026-11'});
  a.equal(p.notary,18750);           // 250000 × 7,5 %
  a.equal(p.total,270750);           // 250000 + 18750 + 2000
@@ -93,4 +93,44 @@ const r2=x=>Math.round(x*100)/100;
  const R=P.carCompare({price:20000,hold:36,resale:9000,opp:0,down:0,rate:0,loanIns:0,loaUpfront:0,loaRent:300,loaOption:0,loaBuy:false});
  a.equal(R.opts[2].label,'LOA (restitution)');a.equal(R.opts[2].net,r2(300*36));a.equal(R.opts[2].resale,0);
  console.log('3.6 voiture OK',C.opts.map(o=>o.key+':'+o.net), 'best',C.best)}
+// --- v18.1 point 3 : moment de l'achat (apport cible par défaut) ---
+{const base={price:250000,kind:'ancien',notary:'',extras:2000,deposit:40000,depositTarget:50000,rate:3.5,insurance:0.34,years:25,netIncome:5000,existingLoan:272.02,effort:800,month:'2026-11'};
+ const now=P.aptSim({...base,buyAt:'now'}),tg=P.aptSim(base),tg2=P.aptSim({...base,buyAt:'target'});
+ a.equal(tg.buyAt,'target');a.equal(tg.depositUsed,50000);a.equal(tg.borrowed,220750);   // 270 750 − 50 000
+ a.deepStrictEqual(tg,tg2);                                                            // défaut = cible
+ a.equal(now.buyAt,'now');a.equal(now.depositUsed,40000);a.equal(now.borrowed,230750);
+ a.equal(tg.payment,Pl.loanPayment(220750,3.5,300));a.equal(tg.insMonthly,r2(220750*0.34/100/12));
+ a.equal(tg.monthly,r2(tg.payment+tg.insMonthly));
+ a.equal(tg.debtRatio,r2((272.02+tg.monthly)/5000*100));a.ok(tg.debtRatio<now.debtRatio);a.ok(tg.monthly<now.monthly);
+ a.equal(tg.monthsToDeposit,13);a.equal(now.monthsToDeposit,13);                       // l'échéance annoncée ne change pas
+ // cible inférieure à l'apport actuel : on garde l'apport actuel (jamais d'apport fictif plus bas)
+ const low=P.aptSim({...base,depositTarget:30000});a.equal(low.depositUsed,40000);a.equal(low.borrowed,230750);
+ // pas de cible saisie : apport actuel
+ const nt=P.aptSim({...base,depositTarget:''});a.equal(nt.depositUsed,40000);a.equal(nt.borrowed,230750);
+ // valeur inconnue → cible (jamais d'exception)
+ a.equal(P.aptSim({...base,buyAt:'zzz'}).borrowed,220750);
+ console.log('v18.1 apport : emprunt cible',tg.borrowed,'maintenant',now.borrowed)}
+
+// --- v18.1 point 5 : priorités, « avec report » (le n° 1 n'est jamais accéléré, dates = mois courant + durée) ---
+{const goals=[{id:'g1',name:'Voyage au Japon',target:6000,priority:1},{id:'g2',name:'Apport appartement',target:30000,priority:2},{id:'g3',name:'Voiture',target:8000,priority:3}];
+ const saved={g1:2440,g2:9000,g3:2900},effort={g1:356.46,g2:664.63,g3:318.24};
+ const R=P.projectGoals(goals,saved,effort,'2026-11');
+ const [j,ap,vo]=R.cascade;
+ a.equal(j.months,10);a.equal(j.reach,'2027-09');a.equal(j.independent,10);a.equal(j.gained,0);   // Japon : septembre 2027, 0 mois gagné
+ a.equal(R.independent[0].reach,'2027-09');
+ a.equal(ap.independent,32);a.equal(ap.months,23);a.equal(ap.reach,'2028-10');a.equal(ap.gained,9); // 2028 = l'appartement, pas le Japon
+ a.equal(vo.reach,'2028-04');a.equal(vo.gained,0);
+ R.cascade.forEach((x,i)=>{a.equal(x.id,R.independent[i].id);                    // lignes alignées sur l'ordre des priorités
+   if(x.months!=null){const t=2026*12+10+x.months;a.equal(x.reach,Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0'))}
+   a.ok(x.gained==null||x.gained>=0);if(x.months!=null&&x.independent!=null)a.equal(x.gained,Math.max(0,x.independent-x.months))});
+ console.log('v18.1 priorités OK')}
+
+// --- v18.1 point 2 : une seule source pour l'épargne annuelle (carte du haut = bloc enrichi = somme des deux) ---
+{const d={version:16,names:{p1:'A',p2:'B'},ratio:55,misc:[],fixed:[],placements:[],interests:[],movements:[],loans:[],annuals:[],incomes:[],
+  months:[{month:'2026-01',a:333.33,b:111.11},{month:'2026-02',a:405.16,b:358.5},{month:'2026-03',a:531,b:500}]};
+ const B=Pl.yearReport(d,'2026','2026-11-28'),E=P.yearEnrich(d,'2026','2026-11-28');
+ a.equal(B.savings.total,r2(B.savings.p1+B.savings.p2));
+ a.equal(E.savings.total,B.savings.total);a.equal(E.savings.p1,B.savings.p1);a.equal(E.savings.p2,B.savings.p2);
+ a.equal(B.savings.p1,r2(333.33+405.16+531));a.equal(B.savings.p2,r2(111.11+358.5+500));
+ console.log('v18.1 épargne annuelle OK',B.savings)}
 console.log('test_projects OK');

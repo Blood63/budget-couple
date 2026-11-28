@@ -351,9 +351,21 @@ fieldset.feed{border:1px solid rgba(var(--tint),.1);border-radius:var(--r-sm);pa
 .prio-row .grow b,.prio-row .grow small{display:block}
 .prio-n{flex:0 0 28px;height:28px;border-radius:8px;background:var(--sunk);display:grid;place-items:center;font-weight:700}
 .prio-row .icon-btn{flex:0 0 40px}
-.cmp-table{width:100%;border-collapse:collapse;font-size:13px}
-.cmp-table th,.cmp-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere;white-space:normal}
+.cmp-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.cmp-table th,.cmp-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:normal;word-break:normal;hyphens:none;white-space:normal}
 .cmp-table th:first-child,.cmp-table td:first-child{text-align:left}
+.cmp-table td.num,.nw{white-space:nowrap}
+/* v18.1 : sur mobile, chaque ligne devient une petite carte « libellé … valeur » : aucun nombre ni mot coupé. */
+@media (max-width:560px){
+.tbl-w:has(.stack){overflow-x:visible}
+.tbl.stack,.tbl.stack tbody,.tbl.stack tr,.tbl.stack th,.tbl.stack td{display:block;width:auto}
+.tbl.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tbl.stack tr{padding:10px 0;border-bottom:1px solid var(--line)}
+.tbl.stack tbody th{padding:0 0 4px;border:0;text-align:left;font-size:14px;white-space:normal}
+.tbl.stack td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;border:0;text-align:right;white-space:normal}
+.tbl.stack td::before{content:attr(data-label);flex:1 1 auto;min-width:0;text-align:left;color:var(--mut);font-weight:500;white-space:normal}
+.tbl.stack td .val{text-align:right}
+}
 @media (min-width:900px){
   .proj-links{grid-template-columns:repeat(3,minmax(0,1fr))}
 }

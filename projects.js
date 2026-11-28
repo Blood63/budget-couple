@@ -218,8 +218,12 @@ function aptSim(p) {
     extras = pr2(p.extras),
     total = pr2(price + notary + extras);
   const deposit = pr2(p.deposit),
-    target = pr2(p.depositTarget || p.deposit),
-    borrowed = Math.max(0, pr2(total - deposit));
+    target = pr2(p.depositTarget || p.deposit);
+  /* v18.1 : l'emprunt se calcule sur l'apport retenu pour l'achat. Par défaut (« target »), on achète une fois
+     l'apport cible réuni (le simulateur annonce cette date) ; « now » garde l'apport déjà disponible. */
+  const buyAt = p.buyAt === 'now' ? 'now' : 'target',
+    depositUsed = buyAt === 'now' ? deposit : Math.max(deposit, target),
+    borrowed = Math.max(0, pr2(total - depositUsed));
   const years = Math.max(1, Math.round(+p.years || 25)),
     n = years * 12,
     rate = +p.rate || 0,
@@ -252,6 +256,8 @@ function aptSim(p) {
     total,
     deposit,
     depositTarget: target,
+    buyAt,
+    depositUsed,
     borrowed,
     years,
     months: n,

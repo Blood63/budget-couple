@@ -58,13 +58,19 @@ try:
   pg.fill('#fApt [name=effort]','800')
   pg.fill('#fApt [name=netIncome]','5000')
   pg.fill('#fApt [name=existingLoan]','272.02')
+  pg.select_option('#fApt [name=buyAt]','now')
   pg.click('#fApt .btn')
   pg.wait_for_timeout(400)
   t=norm(pg.locator('#aptResult').inner_text())
   print('APT',t.replace('\n',' | ')[:400])
   assert '18 750,00 €' in t or '18750,00 €' in t,t
   assert '270 750,00 €' in t or '270750,00 €' in t
-  assert '230 750,00 €' in t or '230750,00 €' in t
+  assert '230 750,00 €' in t or '230750,00 €' in t   # achat maintenant : apport actuel 40 000 €
+  pg.select_option('#fApt [name=buyAt]','target')
+  pg.click('#fApt .btn')
+  pg.wait_for_timeout(400)
+  t=norm(pg.locator('#aptResult').inner_text())
+  assert '220 750,00 €' in t,t                      # achat à l'apport cible 50 000 €
   assert 'Conforme' in t or 'Dépassement' in t
   assert '2027' in t
   d=pg.evaluate('JSON.parse(localStorage.getItem("budget-couple-data"))')
