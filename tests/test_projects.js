@@ -47,6 +47,12 @@ const r2=x=>Math.round(x*100)/100;
  a.equal(done.cascade[2].months,4);
  const nodate=P.projectGoals([{id:'x',name:'Sans date',target:500}],{x:100},{x:200},'2026-11');
  a.equal(nodate.independent[0].months,2);a.equal(nodate.cascade[0].months,2);
+ // Un objectif moins prioritaire mais plus rapide est atteint avant le n° 1 : sa date reste la sienne
+ // (et non « 0 mois »), puis son effort passe au n° 1. a : 6000 à 100/mois ; b : 600 à 300/mois.
+ const fast=P.projectGoals([{id:'a',name:'Apport',target:6000},{id:'b',name:'Voiture',target:600}],{a:0,b:0},{a:100,b:300},'2026-11');
+ a.deepEqual(fast.independent.map(x=>x.months),[60,2]);
+ a.deepEqual(fast.cascade.map(x=>x.months),[17,2]); // mois 1-2 : 100 €/mois (200 €) ; dès le mois 3 : 5 800 € à 400 €/mois → 14,5 → 15 mois ; total 2 + 15 = 17
+ a.deepEqual(fast.cascade.map(x=>x.gained),[43,0]);
  const L=P.setPriority(G,'c','up');a.deepEqual(L.map(g=>g.id),['a','c','b']);
  a.deepEqual(P.setPriority(L,'a','up').map(g=>g.id),['a','c','b']);
  console.log('3.4 priorités OK',done.cascade.map(x=>x.months))}

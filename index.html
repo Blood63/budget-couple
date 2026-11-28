@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e14">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; child-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
-<script src="theme.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-+8gtyLxJfEarfh7AMRh6sveHqyILq8DdC9z7Mp35DMY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self' blob:; child-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<!-- Thème clair/sombre avant le premier affichage : script en ligne autorisé par son empreinte dans la CSP. -->
+<script>try{var t=localStorage.getItem("budget-couple-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Budget Couple : le budget à deux, synchronisé entre vos téléphones. Revenus, charges, épargne, objectifs et projets.">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Budget">
 <title>Budget Couple</title>
@@ -35,21 +38,7 @@
     <div id="sheetBody"></div>
   </div>
 </div>
-<script src="store.js"></script>
-<script src="finance.js"></script>
-<script src="accounts.js"></script>
-<script src="insurance.js"></script>
-<script src="interests.js"></script>
-<script src="reports.js"></script>
-<script src="quality.js"></script>
-<script src="statements.js"></script>
-<script src="storage.js"></script>
-<script src="debts.js"></script>
-<script src="charts.js"></script>
-<script src="insights.js"></script>
-<script src="security.js"></script>
-<script src="plan.js"></script><script src="v15.js"></script>
-<script src="projects.js"></script><script src="ui-projects.js"></script>
-<script src="app.js"></script>
+<!-- Scripts de l’appli : un seul fichier minifié, généré par scripts/build.js (sources : store.js … app.js, pwa.js). -->
+<script src="app.bundle.min.js" defer></script>
 </body>
 </html>

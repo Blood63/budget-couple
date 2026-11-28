@@ -4,7 +4,7 @@ const dOther=k=>k==='p1'?'p2':'p1';
 let debtDraft={};
 const debtsOpen=()=>(D.debts||[]).filter(x=>!x.repaid);
 // net > 0 : p2 doit à p1
-function debtTotals(L=debtsOpen()){const r2=x=>Math.round(x*100)/100,t={p1:0,p2:0};L.forEach(x=>{if(t[x.from]!==undefined)t[x.from]+=+x.amount||0});t.p1=r2(t.p1);t.p2=r2(t.p2);return{owes:t,net:r2(t.p2-t.p1)}}
+function debtTotals(L=debtsOpen()){const t={p1:0,p2:0}; /* r2 : arrondi au centime partagé (app.js) */L.forEach(x=>{if(t[x.from]!==undefined)t[x.from]+=+x.amount||0});t.p1=r2(t.p1);t.p2=r2(t.p2);return{owes:t,net:r2(t.p2-t.p1)}}
 const debtSentence=net=>Math.abs(net)<0.005?'Personne ne doit rien à l’autre.':`${N(net>0?'p2':'p1')} doit ${eur(Math.abs(net))} à ${N(net>0?'p1':'p2')}`;
 function debtCard(){const L=debtsOpen().sort((a,b)=>(b.date||'').localeCompare(a.date||'')),A=(D.debts||[]).filter(x=>x.repaid).sort((a,b)=>(b.repaid||'').localeCompare(a.repaid||'')),T=debtTotals(L),def=me?dOther(me):'p2';
   return `<section class="card debts" aria-labelledby="debtsH"><div class="row-b"><h2 id="debtsH">${ic('swap',18)} Dettes entre nous</h2></div>

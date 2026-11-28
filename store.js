@@ -161,6 +161,9 @@ function purgeTombstones(d,now){const cut=tombstoneCutoff(now);let n=0;
 /* Un élément absent d'un côté dont la coupe dépasse son horodatage a été supprimé puis purgé. */
 const purgedBy=(side,x)=>!side.list.has(x.id)&&(+side.cut||0)>(+x.u||0);
 /* Fusion par élément : le plus récent gagne par id ; une suppression plus récente que l'élément le retire. Commutative. */
+/* Valeur par défaut d'un réglage (absente, nulle ou égale à celle d'un espace neuf) : partagé par la fusion
+   et la restauration de sauvegarde (une valeur par défaut n'écrase jamais une vraie valeur). */
+function isDefaultValue(k,v){return v===undefined||v===null||JSON.stringify(v)===JSON.stringify(blankData()[k])}
 function mergeData(a,b){
   const r=JSON.parse(JSON.stringify(a));r.deleted={...a.deleted};
   Object.entries(b.deleted||{}).forEach(([id,t])=>{if(!(r.deleted[id]>=t))r.deleted[id]=t});
@@ -180,7 +183,7 @@ function mergeData(a,b){
       .sort((x,y)=>(x.c??0)-(y.c??0)||(x.id<y.id?-1:1))});
   if(isObj(r.deleted))for(const id of Object.keys(r.deleted))if(+r.deleted[id]<r.tombCut)delete r.deleted[id];
   // À horodatage égal, une valeur par défaut (appareil qui vient de rejoindre) ne remplace jamais une valeur réelle ; un champ absent non plus.
-  const B0=blankData(),isDef=(k,v)=>v===undefined||v===null||JSON.stringify(v)===JSON.stringify(B0[k]);
+  const B0=blankData(),isDef=isDefaultValue;
   r.su={...a.su};r.suk={...(a.suk||{})};
   SCAL.forEach(k=>{const ta=a.su?.[k]||0,tb=b.su?.[k]||0,da=isDef(k,a[k]),db=isDef(k,b[k]);
     if(b[k]===undefined)return;
@@ -211,4 +214,4 @@ function taxEstimate(inc,tax,P){const R=k=>Math.max(0,inc[k].sal-proDeduct(inc[k
   const com=irCompute(R('p1')+R('p2'),2,n,P);return{sep,com,diff:sep.total-com.net,net:{p1:R('p1'),p2:R('p2')}}}
 if(typeof module!=='undefined')module.exports={maxTs,nextTs,futureSkew,SKEW_WARN,subTs,
   purgeTombstones,tombstoneCutoff,TOMB_DAYS,ACC_ID,irCompute,taxEstimate,proDeduct,isinValid,
-  DATA_VERSION,LISTS,migrateData,mergeData,stamp,snapshot,canon,blankData};
+  DATA_VERSION,LISTS,migrateData,mergeData,isDefaultValue,stamp,snapshot,canon,blankData};

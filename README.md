@@ -30,7 +30,7 @@ Les cours des titres sont saisis à la main (pas de source de cours gratuite, fi
 - **Ce qu'il faudrait pour le faire proprement** (chantier séparé, à décider explicitement) : une saisie optionnelle et désactivée par défaut des supports (ISIN/symbole + quantité), une source de cours sous licence ou avec clé servie par une fonction serveur (par ex. Supabase Edge Function avec secret, jamais la clé dans le navigateur), l'affichage systématique de la date et de la source du cours, un repli manuel en cas d'échec ou de cours périmé, et des tests sur fixtures. En attendant, la saisie mensuelle de la valorisation globale reste la méthode fiable.
 
 ### Format des données
-Les données sont versionnées (actuellement **v15**) et migrées automatiquement à l'ouverture (localStorage, Supabase, fichier importé) : v2→v3 charges en %, v3→v4 horodatage par élément, catégories, payeur réel, historique, v4→v5 placements typés et lignes d'enveloppe, v5→v6 valorisations globales, v6→v7 âges/impôt/conseils, v7→v8 comptes courants (identifiants déterministes `acc-joint`, `acc-p1`, `acc-p2` : deux téléphones qui migrent séparément obtiennent exactement les mêmes données), assurances, intérêts, mouvements, bilans, v8→v9 relevés importés et catégories apprises, v9→v10 fiches contrat / profils d'assurance, v10→v11 répartition des objectifs, v11→v12 dettes entre nous, v12→v13 plafonds par catégorie, v13→v14 charges annuelles / crédits / patrimoine / abonnements ignorés, v14→v15 mois de suivi (`since`) des charges annuelles. Chaque étape est additive : aucune donnée existante n'est écrasée. Le schéma Supabase ne change pas (tout est dans `data jsonb`).
+Les données sont versionnées (actuellement **v16**) et migrées automatiquement à l'ouverture (localStorage, Supabase, fichier importé) : v2→v3 charges en %, v3→v4 horodatage par élément, catégories, payeur réel, historique, v4→v5 placements typés et lignes d'enveloppe, v5→v6 valorisations globales, v6→v7 âges/impôt/conseils, v7→v8 comptes courants (identifiants déterministes `acc-joint`, `acc-p1`, `acc-p2` : deux téléphones qui migrent séparément obtiennent exactement les mêmes données), assurances, intérêts, mouvements, bilans, v8→v9 relevés importés et catégories apprises, v9→v10 fiches contrat / profils d'assurance, v10→v11 répartition des objectifs, v11→v12 dettes entre nous, v12→v13 plafonds par catégorie, v13→v14 charges annuelles / crédits / patrimoine / abonnements ignorés, v14→v15 mois de suivi (`since`) des charges annuelles. Chaque étape est additive : aucune donnée existante n'est écrasée. Le schéma Supabase ne change pas (tout est dans `data jsonb`).
 
 ## Tests
 ```bash
@@ -39,6 +39,8 @@ node tests/test_finance.js               # comptes, intérêts par quinzaines, e
 node tests/test_plan.js                  # charges annuelles, crédits, patrimoine, rappels (plan.js)
 node tests/test_projects.js              # reste à vivre net, appartement, Japon ¥, priorités, bilan, voiture
 node tests/test_quality.js               # indicateur de qualité assurances / contrats
+node tests/test_pwa.js                   # changement de jour à minuit, couleur de barre d'état
+node tests/test_retro.js                 # rétrocompatibilité : espace v15 complet et v1, aucune valeur modifiée
 python3 tests/test_check_rates.py        # script de vérification des taux
 bash tests/sql/run.sh                    # secure.sql / secure_v18.sql sur un Postgres 17 local (jamais le vrai projet)
 python3 tests/e2e/test_sync_deux_appareils.py   # Playwright : 2 appareils simulés en parallèle
@@ -90,7 +92,7 @@ python3 -m http.server 8000
 
 ## Structure
 ```
-index.html  theme.js  style.css  manifest-v2.webmanifest  sw.js  rates.json  market.json
+index.html  style.css  manifest-v2.webmanifest  sw.js  rates.json  market.json
 store.js       données, migrations, fusion champ par champ (synchro sans perte)
 finance.js     calculs purs : intérêts, comptes, relevés, assurances, arrondis au centime
 accounts.js  insurance.js  interests.js  reports.js  statements.js  quality.js  charts.js  insights.js  debts.js
@@ -98,13 +100,17 @@ security.js    synchro sécurisée (RPC), changement de code, invitation
 plan.js        calculs purs : charges annuelles, crédits, patrimoine, rappels
 projects.js    calculs purs : reste à vivre net, simulateurs (appart, voyage, voiture)
 ui-projects.js écrans des projets du couple
-v15.js         écrans charges annuelles, crédits, patrimoine, bilan annuel, rappels
+ui-plan.js     écrans (ex-v15.js) charges annuelles, crédits, patrimoine, bilan annuel, rappels
 storage.js     documents d'assurance (Supabase Storage privé + repli local)
-app.js         écrans principaux, navigation, saisie
-icons/  vendor/ (qrcode, pdf.js, tesseract.js + français)
+src/           ex-app.js découpé par responsabilité : core, ui-budget, ui-goals, ui-placements, ui-settings,
+               allocation, sync, ui-home, ui-advice, nav, events, main
+pwa.js         changement de jour à minuit, couleur de barre d'état
+app.bundle.min.js  bundle minifié chargé par index.html (defer) — généré par scripts/build.js, ne pas modifier
+icons/  screens/ (captures du manifest)  vendor/ (qrcode, pdf.js, tesseract.js + français ; versions : vendor/VERSIONS.md)
 supabase/schema.sql  supabase/storage.sql  supabase/secure.sql  supabase/secure_v18.sql
 .github/workflows/ci.yml  .github/workflows/taux.yml  tests/run_e2e.sh
-scripts/check_rates.py  tests/ (unitaires, sql/, e2e/, fixtures/)
+scripts/check_rates.py  scripts/build.js  package.json (outils de dev)  eslint.config.mjs
+tests/ (unitaires, sql/, e2e/, fixtures/)
 ```
 
 ## v4 — Enveloppes à valorisation globale (format de données v6)
@@ -285,6 +291,27 @@ Après : accès uniquement via les fonctions `get_space` / `save_space` / `sync_
   additifs, fusionnés comme les autres réglages et listes. Calculs purs dans `projects.js`, écrans dans
   `ui-projects.js`, `tests/test_projects.js` et `tests/e2e/test_projets.py`.
 - Service worker `budget-couple-v32`.
+
+## v18 — phase 4 : ordinateur, PWA, build et code
+- **Ordinateur (≥ 1024 px)** : contenu élargi (1 120 px) et 2 colonnes sur Accueil, Épargne, Objectifs,
+  Patrimoine, Revenus et Bilan de l’année. L’ordre de lecture et de tabulation reste celui de l’écran
+  téléphone (colonne de gauche puis de droite) ; les feuilles de saisie restent centrées.
+- **Minuit (B9)** : l’appli restée ouverte passe seule au nouveau jour (date, mois affiché s’il était sur le
+  mois courant, bilans du mois) ; même chose au retour sur l’appli après une mise en veille.
+- **Barre d’état** : `theme-color` suit le thème clair / sombre ; pastille de l’onglet Placements recentrée
+  sur le coin de l’icône ; `meta description`, `mobile-web-app-capable`, captures dans le manifest.
+- **Build** : `node scripts/build.js` assemble et minifie les scripts en `app.bundle.min.js` (un seul
+  fichier, `defer`). **Après toute modification d’un .js de l’appli, relancez le build** (la CI vérifie
+  que le bundle est à jour). `npm ci` installe esbuild et ESLint (outils de développement uniquement).
+- **Code** : `app.js` découpé en 12 fichiers dans `src/` (bundle minifié identique octet pour octet avant /
+  après découpage) ; `v15.js` renommé `ui-plan.js` ; `isDefaultValue` partagé entre fusion et
+  restauration ; ESLint (bugs réels) dans la CI — il a trouvé un libellé de catégorie brut dans le bilan
+  du mois (corrigé). `vendor/VERSIONS.md` documente les bibliothèques embarquées.
+- **Chargement** : le petit script de thème est en ligne dans `index.html` (autorisé par son empreinte
+  sha256 dans la CSP, vérifiée par `scripts/build.js --check`) ; plus de recalcul de mise en page forcé au
+  premier affichage.
+- **Notifications appli fermée (Web Push)** : non activées. Note d’architecture : `docs/web-push.md`.
+- Service worker `budget-couple-v33`.
 
 ### Mise à jour SQL à faire une fois (vous seul, dans Supabase)
 

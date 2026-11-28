@@ -85,8 +85,7 @@ function upcomingDebits(d, today, n = 8) {
     day = t.getDate(),
     cm = `${y}-${String(mo).padStart(2, '0')}`;
   const last = new Date(y, mo, 0).getDate(),
-    out = [],
-    ncd = pfn('nextChargeInDays') || (pfn('clampDay') && null);
+    out = [];
   const addDays = (Y, M, D) => {
     const a = Date.UTC(y, mo - 1, day),
       b = Date.UTC(Y, M - 1, D);
@@ -294,8 +293,7 @@ function setPriority(goals, id, dir) {
 }
 function projectGoals(goals, saved, effort, cm) {
   const L = goalOrder(goals),
-    ind = [],
-    rows = [];
+    ind = [];
   L.forEach(g => {
     const left = pr2(Math.max(0, (+g.target || 0) - (+saved[g.id] || 0))),
       eff = +effort[g.id] || 0,
@@ -338,11 +336,14 @@ function projectGoals(goals, saved, effort, cm) {
     active.slice(1).forEach(g => {
       g.left = pr2(g.left - g.base);
     });
-    if (first.left <= 0.004) {
-      first.left = 0;
-      first.doneAt = month;
-      free = pr2(free + first.base);
-    }
+    // Tout objectif atteint ce mois-ci (le n° 1 ou un suivant plus rapide) libère son effort pour le n° 1 actif.
+    active.forEach(g => {
+      if (g.left <= 0.004 && g.doneAt == null) {
+        g.left = 0;
+        g.doneAt = month;
+        free = pr2(free + g.base);
+      }
+    });
   }
   const cas = state.map((g, i) => {
     const indM = ind[i].months,
@@ -486,7 +487,7 @@ function carCompare(p) {
       resale,
       net: loanNet,
       rav: monthly,
-      detail: { borrowed, interest, insurance: insTot, payment: pay }
+      detail: { borrowed, interest, insurance: insTot, payment: pay, loanCost }
     },
     {
       key: 'loa',

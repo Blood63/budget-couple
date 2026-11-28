@@ -348,6 +348,7 @@ fieldset.feed{border:1px solid rgba(var(--tint),.1);border-radius:var(--r-sm);pa
 .prio-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;min-width:0}
 .prio-row{display:flex;gap:6px;align-items:center;min-height:44px;min-width:0}
 .prio-row .grow{min-width:0;flex:1 1 auto;overflow-wrap:anywhere;word-break:break-word}
+.prio-row .grow b,.prio-row .grow small{display:block}
 .prio-n{flex:0 0 28px;height:28px;border-radius:8px;background:var(--sunk);display:grid;place-items:center;font-weight:700}
 .prio-row .icon-btn{flex:0 0 40px}
 .cmp-table{width:100%;border-collapse:collapse;font-size:13px}
@@ -358,3 +359,23 @@ fieldset.feed{border:1px solid rgba(var(--tint),.1);border-radius:var(--r-sm);pa
 }
 /* v18 phase 3 : formulaires des simulateurs sur une colonne sur téléphone (aucun libellé ni sélecteur coupé). */
 @media (max-width:479px){#fApt .f2,#fTrip .f2,#fTripExp .f2,#fCar .f2{grid-template-columns:minmax(0,1fr)}}
+/* v18 phase 4 (lot 4.2) : pastille de l'onglet Placements dans le coin supérieur droit de l'icône,
+   plus petite, sans recouvrir le pictogramme. */
+.tab-badge{top:2px;right:auto;left:calc(50% + 5px);min-width:16px;height:16px;padding:0 4px;font-size:10px}
+/* v18 phase 4 (lot 4.1) : ordinateur ≥ 1024 px. Conteneur élargi et 2 colonnes sur les écrans denses.
+   Les colonnes CSS gardent l'ordre du DOM (lecture et tabulation : colonne de gauche puis de droite) ;
+   une carte n'est jamais coupée entre deux colonnes ; le bandeau principal occupe toute la largeur. */
+@media (min-width:1024px){
+  main{max-width:1120px;padding:20px 28px 8px}
+  #view[data-view=accueil],#view[data-view=objectifs],#view[data-view=patrimoine],#view[data-view=epargne],
+  #view[data-view=budget][data-seg=revenus],#view[data-view=annuel]{columns:2;column-gap:20px}
+  #view[data-view] > *{break-inside:avoid}
+  #view[data-view] > .sec{break-after:avoid}
+  #view[data-view] > .hero,#view[data-view] > .seg,#view[data-view] > .monthbar,#view[data-view] > .yr-sel,
+  #view[data-view] > .hello,#view[data-view] > .shortcuts{column-span:all}
+  /* Les grands regroupements (« Plus » de l'accueil, sections d'épargne) peuvent passer d'une colonne
+     à l'autre, mais jamais au milieu d'une de leurs cartes. */
+  #view[data-view] > details,#view[data-view] > section:not(.card){break-inside:auto}
+  #view[data-view] > details > *,#view[data-view] > section:not(.card) > *{break-inside:avoid}
+  .sheet-panel{max-width:640px}
+}

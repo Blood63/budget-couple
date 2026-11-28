@@ -1,0 +1,15 @@
+{
+  "name": "budget-couple",
+  "private": true,
+  "description": "Outils de développement uniquement (aucune dépendance chargée par le navigateur).",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "check-build": "node scripts/build.js --check",
+    "lint": "eslint -c eslint.config.mjs app.bundle.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "eslint": "9.39.1",
+    "globals": "14.0.0"
+  }
+}
