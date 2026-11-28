@@ -34,5 +34,21 @@
    "type": "image/png",
    "purpose": "maskable"
   }
+ ],
+ "screenshots": [
+  {
+   "src": "screens/accueil-narrow.webp",
+   "sizes": "390x844",
+   "type": "image/webp",
+   "form_factor": "narrow",
+   "label": "Accueil sur téléphone (données fictives)"
+  },
+  {
+   "src": "screens/accueil-wide.webp",
+   "sizes": "1280x800",
+   "type": "image/webp",
+   "form_factor": "wide",
+   "label": "Accueil sur ordinateur, deux colonnes (données fictives)"
+  }
  ]
 }

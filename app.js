@@ -838,7 +838,7 @@ function render(dir=0){
   const ind=$('.tab-ind');ind.style.opacity=i<0?0:1;if(i>=0)ind.style.transform=`translateX(${i*100}%)`;
   const ae=document.activeElement,keep=ae&&ae.id&&ae.matches('#view input')?{id:ae.id,s:ae.selectionStart}:null;
   const nd=dueValuations().length,tb=$('#tab-placements .tab-badge');if(tb){tb.hidden=!nd;tb.textContent=nd;$('#tab-placements').setAttribute('aria-label',nd?`Placements, ${nd} valorisation${nd>1?'s':''} à mettre à jour`:'Placements')}
-  const v=$('#view');v.innerHTML=views[tab]();
+  const v=$('#view');v.dataset.view=tab;v.dataset.seg=tab==='budget'?budgetSeg:'';v.innerHTML=views[tab]();
   if(keep){const el=document.getElementById(keep.id);if(el){el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch{}}}
   if(animate&&!reduced()){v.classList.remove('enter-l','enter-r');void v.offsetWidth;v.classList.add(dir<0?'enter-l':'enter-r');countUp(v)}
   requestAnimationFrame(()=>requestAnimationFrame(()=>v.querySelectorAll('.bar i[data-w]').forEach(b=>b.style.width=b.dataset.w+'%')));
