@@ -37,6 +37,7 @@ Les données sont versionnées (actuellement **v15**) et migrées automatiquemen
 node tests/test_store.js                 # migrations (toutes versions → v16), fusion, ISIN, impôt
 node tests/test_finance.js               # comptes, intérêts par quinzaines, extraction assurance, arrondis au centime
 node tests/test_plan.js                  # charges annuelles, crédits, patrimoine, rappels (plan.js)
+node tests/test_projects.js              # reste à vivre net, appartement, Japon ¥, priorités, bilan, voiture
 node tests/test_quality.js               # indicateur de qualité assurances / contrats
 python3 tests/test_check_rates.py        # script de vérification des taux
 bash tests/sql/run.sh                    # secure.sql / secure_v18.sql sur un Postgres 17 local (jamais le vrai projet)

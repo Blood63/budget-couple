@@ -18,11 +18,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: test_store, test_finance, test_plan, test_quality
+      - name: test_store, test_finance, test_plan, test_projects, test_quality
         run: |
           node tests/test_store.js
           node tests/test_finance.js
           node tests/test_plan.js
+          node tests/test_projects.js
           node tests/test_quality.js
 
   sql-tests:
