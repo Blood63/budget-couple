@@ -32,7 +32,7 @@ function rvRow(r,i){if(r.del)return'';const dep=r.type==='depense';
    <b class="${r.amount<0?'':'pos'}">${r.amount<0?'−':'+'}${eur(Math.abs(r.amount))}</b></div>
    <div class="rv-f"><select data-k="type" aria-label="Type de « ${esc(r.label)} »">${ST_TYPES.map(([k,l])=>`<option value="${k}" ${r.type===k?'selected':''}>${l}</option>`).join('')}</select>
     ${dep?`<select data-k="category" aria-label="Catégorie de « ${esc(r.label)} »">${catOpts('misc',r.category)}</select><select data-k="paidBy" aria-label="Payeur de « ${esc(r.label)} »">${paidOpts().map(([v,l])=>`<option value="${v}" ${r.paidBy===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`:''}
-    ${r.type==='charge'?`<select data-k="fixedId" aria-label="Charge correspondante">${D.fixed.map(f=>`<option value="${f.id}" ${r.fixedId===f.id?'selected':''}>${esc(f.label)} · ${eur(f.amount)}</option>`).join('')}</select>`:''}
+    ${r.type==='charge'?`<select data-k="fixedId" aria-label="Charge correspondante">${D.fixed.map(f=>`<option value="${esc(f.id)}" ${r.fixedId===f.id?'selected':''}>${esc(f.label)} · ${eur(f.amount)}</option>`).join('')}</select>`:''}
     <button type="button" class="icon-btn" data-rv-del="${i}" aria-label="Supprimer la ligne « ${esc(r.label)} »">${ic('trash',16)}</button></div></li>`}
 function rvSummary(){const L=RV.rows.filter(r=>!r.del),c=k=>L.filter(r=>r.type===k).length,dep=L.filter(r=>r.type==='depense').reduce((s,r)=>s-r.amount,0);
   return `<div class="hero-grid"><div><small>Dépenses diverses</small><b>${c('depense')} · ${eur(dep)}</b></div><div><small>Charges fixes reconnues</small><b>${c('charge')}</b></div>
@@ -68,7 +68,7 @@ function importRecap(id){const I=D.imports.find(x=>x.id===id);if(!I)return close
 function undoImport(id){const I=D.imports.find(x=>x.id===id);if(!I)return;const items=D.misc.filter(m=>m.importId===id);
   D.misc=D.misc.filter(m=>m.importId!==id);D.imports=D.imports.filter(x=>x.id!==id);closeSheet();save();
   toastUndo(`Import annulé (${items.length} dépense(s) retirée(s))`,()=>{D.misc.push(...items);D.imports.push(I);save()})}
-function importsList(){if(!D.imports.length)return'';return `${sec('Relevés importés')}<div class="list">${[...D.imports].reverse().slice(0,24).map(I=>`<button class="item" data-imp="${I.id}"><span class="avatar">${ic('file',16)}</span><span class="grow"><b>${esc(I.file)}</b><small>${esc(accName(I.account))} · ${I.months.map(monthLabel).join(', ')} · ${D.misc.filter(m=>m.importId===I.id).length} dépense(s)</small></span>${ic('chev',16)}</button>`).join('')}</div>`}
+function importsList(){if(!D.imports.length)return'';return `${sec('Relevés importés')}<div class="list">${[...D.imports].reverse().slice(0,24).map(I=>`<button class="item" data-imp="${esc(I.id)}"><span class="avatar">${ic('file',16)}</span><span class="grow"><b>${esc(I.file)}</b><small>${esc(accName(I.account))} · ${I.months.map(monthLabel).join(', ')} · ${D.misc.filter(m=>m.importId===I.id).length} dépense(s)</small></span>${ic('chev',16)}</button>`).join('')}</div>`}
 /* Annulation : toast avec bouton */
 function toastUndo(text,undo){toast(text);const el=$('#toast');const b=document.createElement('button');b.className='toast-undo';b.type='button';b.textContent='Annuler';
   b.addEventListener('click',()=>{el.classList.remove('show');undo()},{once:true});el.appendChild(b);clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),6000)}

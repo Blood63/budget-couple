@@ -31,7 +31,7 @@ function contractBlock(p){if(!MARKET||!CT_TYPES.includes(p.type))return'';const 
   const cap=placValue(p)||10000,fc=feeCost10(c,p.type,MARKET,{capital:cap,monthly:+p.monthly||0,euroShare:euroShareOf(p)});
   const val=k=>c[k]==null?'':String(c[k]).replace('.',',');
   return `<div class="sec"><h2>Fiche contrat & qualité</h2></div>
-   <form id="fContract" class="valform">${K.length?`<label>Contrat connu (préremplit les frais publics)<select id="ctKnown"><option value="">— Saisie manuelle —</option>${K.map(x=>`<option value="${x.id}" ${c.known===x.id?'selected':''}>${esc(x.name)} · ${esc(x.channel)}</option>`).join('')}</select></label>
+   <form id="fContract" class="valform">${K.length?`<label>Contrat connu (préremplit les frais publics)<select id="ctKnown"><option value="">— Saisie manuelle —</option>${K.map(x=>`<option value="${esc(x.id)}" ${c.known===x.id?'selected':''}>${esc(x.name)} · ${esc(x.channel)}</option>`).join('')}</select></label>
     <p class="mut">Choisissez votre propre contrat s’il figure dans la liste : les valeurs publiques (source et date indiquées) sont préremplies et restent modifiables.</p>`:''}
     <div class="f2">${ctFields(p.type).map(([k,l,t])=>`<label>${l}<input name="${k}" ${t==='text'?'':'inputmode="decimal"'} value="${t==='text'?esc(c[k]||''):val(k)}"></label>`).join('')}</div>
     ${p.type==='av'||p.type==='per'?`<label class="check"><input type="checkbox" name="etf" ${c.etf?'checked':''}> ETF disponibles</label><label class="check"><input type="checkbox" name="pilot" ${c.pilot?'checked':''}> Gestion pilotée disponible</label>`:''}

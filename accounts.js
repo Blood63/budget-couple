@@ -3,7 +3,7 @@
 const OWN_L={joint:'Joint',p1:null,p2:null};
 const ownerLabel=o=>o==='joint'?'Joint':N(o);
 const accName=id=>{const a=D.accounts.find(x=>x.id===id);return a?a.label:'—'};
-const accOpts=sel=>D.accounts.map(a=>`<option value="${a.id}" ${a.id===sel?'selected':''}>${esc(a.label)}${a.bank?' · '+esc(a.bank):''}</option>`).join('');
+const accOpts=sel=>D.accounts.map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.label)}${a.bank?' · '+esc(a.bank):''}</option>`).join('');
 const accPaidBy=id=>{const a=D.accounts.find(x=>x.id===id);return a?(a.owner==='p1'||a.owner==='p2'?a.owner:'joint'):'joint'};
 const transferAcc=()=>transferAccounts(D);
 const todayIso=(d=new Date())=>localIso(d);
@@ -12,7 +12,7 @@ function vComptes(){const m=accMonth||curMonth(),t=todayIso();
   const F=D.accounts.map(a=>({a,f:accountForecast(D,a,m,t)}));
   return `<div class="monthbar"><input type="month" id="accMonth" value="${m}" aria-label="Mois de la prévision"></div>
   ${sec('Comptes courants',addBtn('addAcc'))}
-  ${F.length?F.map(({a,f})=>`<button class="card acc ${f.risk?'acc-risk':''}" data-edit-acc="${a.id}" aria-label="${esc(a.label)}">
+  ${F.length?F.map(({a,f})=>`<button class="card acc ${f.risk?'acc-risk':''}" data-edit-acc="${esc(a.id)}" aria-label="${esc(a.label)}">
     <div class="row-b"><span><b>${esc(a.label)}</b><small>${esc(a.bank||'Banque non précisée')} · ${esc(ownerLabel(a.owner))}</small></span>
      <span class="r">${f.hasBalance&&!f.future?`<small>Fin de mois</small>${money(f.end,f.end<0?'neg':'')}`:`<small>Solde du mois</small>${money(f.net,f.net<0?'neg':'')}`}</span></div>
     <div class="acc-k"><span><small>Entrées</small><b class="${f.inn?'pos':''}">${f.inn?'+':''}${eur(f.inn)}</b></span><span><small>Sorties</small><b class="${f.out?'neg':''}">${f.out?'−':''}${eur(f.out)}</b></span>

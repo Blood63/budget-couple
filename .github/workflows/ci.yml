@@ -9,6 +9,9 @@ on:
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+# Les tests de dates locales supposent le fuseau des utilisateurs (Paris), pas l'UTC des runners.
+env:
+  TZ: Europe/Paris
 jobs:
   unit-tests:
     name: Tests unitaires (Node)

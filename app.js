@@ -76,7 +76,7 @@ function vRevenus(){
     ${s.loan?`<div class="kv"><span>Crédits</span>${money(-s.loan,'neg')}</div>`:''}
     <div class="kv"><span>Épargne</span>${money(-s.ep,'acc')}</div>
     <div class="kv big"><span>Reste à vivre</span>${money(s.rest,s.rest<0?'neg':'')}</div>${bar(s.pct*2,'thin')}<div class="mut">${s.pct.toFixed(0)} % épargné</div>${typeof ravLines==='function'?ravLines(s):''}</div>`;
-  const lines=k=>{const L=D.incomes.filter(i=>i.person===k&&(i.recurring||i.month===m));return L.map(i=>`<button class="item" data-edit-income="${i.id}"><span class="avatar" style="--pc:${COL[k]}">${ic(i.recurring?'repeat':'calendar',16)}</span>
+  const lines=k=>{const L=D.incomes.filter(i=>i.person===k&&(i.recurring||i.month===m));return L.map(i=>`<button class="item" data-edit-income="${esc(i.id)}"><span class="avatar" style="--pc:${COL[k]}">${ic(i.recurring?'repeat':'calendar',16)}</span>
     <span class="grow"><b>${esc(i.label)}</b><small>${esc(N(k))} · ${i.recurring?'Chaque mois':'Ponctuel · '+monthLabel(i.month)}</small></span>${money(i.amount,'pos')}</button>`).join('')};
   return `<div class="monthbar"><input type="month" id="revMonth" value="${m}" aria-label="Mois"></div>
   <div class="card hero"><small>Reste à vivre du couple · ${monthLabel(m)}</small><div class="hero-n">${money(c.rest,c.rest<0?'neg':'')}</div>
@@ -118,7 +118,7 @@ function vFixes(){
   ${sec('Charges',addBtn('addFixed'))}
   ${D.fixed.length>3?`<div class="filters" role="search"><label class="search">${ic('search',16)}<input type="search" id="fixQ" placeholder="Rechercher une charge" value="${esc(fixF.q)}" aria-label="Rechercher une charge"></label>
    <select id="fixCat" aria-label="Filtrer par catégorie"><option value="">Toutes catégories</option>${catOpts('fixed',fixF.cat)}</select></div>`:''}
-  <div class="list">${L.map(f=>`<button class="item" data-edit-fixed="${f.id}" aria-label="${esc(f.label)}, ${eur(f.amount)}, le ${f.day||'?'}"><span class="day" style="box-shadow:inset 3px 0 0 ${catColor('fixed',f.category)}">${f.day||'—'}</span>
+  <div class="list">${L.map(f=>`<button class="item" data-edit-fixed="${esc(f.id)}" aria-label="${esc(f.label)}, ${eur(f.amount)}, le ${f.day||'?'}"><span class="day" style="box-shadow:inset 3px 0 0 ${catColor('fixed',f.category)}">${f.day||'—'}</span>
    <span class="grow"><b>${esc(f.label)}</b><small>${catName('fixed',f.category)} · ${esc(paidName(f.paidBy))} · ${esc(D.names.p1)} ${f.split} % / ${esc(D.names.p2)} ${100-f.split} %</small>${splitBar(f.split)}</span>${money(f.amount)}</button>`).join('')||empty('home',D.fixed.length?'Aucune charge ne correspond.':'Aucune charge fixe pour l’instant.')}</div>${H15('fixes')}`;
 }
 function fixedSheet(id){const f=D.fixed.find(x=>x.id===id)||{split:D.ratio,category:'logement',paidBy:'joint'};
@@ -176,8 +176,8 @@ function vDiverses(){
    <p class="mut" aria-live="polite">${L.length} dépense(s) affichée(s) · ${eur(fsum)}${active?` · <button type="button" class="link" id="miscReset">Réinitialiser les filtres</button>`:''}</p></div>`:'<p class="mut">Aucune dépense ce mois-ci. Ajoutez-en une ou importez un relevé.</p>'}
   <div class="expense-list">${Object.entries(byDay).map(([date,X])=>`<section class="day-group" aria-label="${frDate(date)}"><h3><span>${new Date(date+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</span><span>${eur(X.reduce((s,x)=>s+x.amount,0))} · ${X.length} op.</span></h3>
    <div class="list">${X.map(x=>`<div class="item expense-item"><span class="avatar" style="--pc:${catColor('misc',x.category)}">${ic('cart',16)}</span>
-   <button class="grow plain" data-edit-misc="${x.id}" aria-label="Modifier ${esc(x.label||catName('misc',x.category))}, ${eur(x.amount)}"><b>${esc(x.label||catName('misc',x.category))}</b><small>${catName('misc',x.category)} · ${esc(paidName(x.paidBy))}${x.for&&x.for!=='common'?' · pour '+esc(N(x.for)):''}${x.source==='import'?' · relevé':''}</small></button>${money(x.amount)}
-   <button class="icon-btn expense-del" data-del-misc="${x.id}" aria-label="Supprimer ${esc(x.label||'la dépense')}">${ic('trash',18)}</button></div>`).join('')}</div></section>`).join('')||empty('cart',all.length?'Aucune dépense ne correspond aux filtres.':'Aucune dépense ce mois-ci.')}</div>${H15('diverses')}`;
+   <button class="grow plain" data-edit-misc="${esc(x.id)}" aria-label="Modifier ${esc(x.label||catName('misc',x.category))}, ${eur(x.amount)}"><b>${esc(x.label||catName('misc',x.category))}</b><small>${catName('misc',x.category)} · ${esc(paidName(x.paidBy))}${x.for&&x.for!=='common'?' · pour '+esc(N(x.for)):''}${x.source==='import'?' · relevé':''}</small></button>${money(x.amount)}
+   <button class="icon-btn expense-del" data-del-misc="${esc(x.id)}" aria-label="Supprimer ${esc(x.label||'la dépense')}">${ic('trash',18)}</button></div>`).join('')}</div></section>`).join('')||empty('cart',all.length?'Aucune dépense ne correspond aux filtres.':'Aucune dépense ce mois-ci.')}</div>${H15('diverses')}`;
 }
 function miscSheet(id){const m=D.miscMonth||curMonth(),ex=id&&D.misc.find(x=>x.id===id),last=ex||D.misc[D.misc.length-1]||{};
   openSheet(ex?'Modifier la dépense':'Dépense rapide',`<form id="fMisc">
@@ -186,7 +186,7 @@ function miscSheet(id){const m=D.miscMonth||curMonth(),ex=id&&D.misc.find(x=>x.i
    ${chips('paidBy',paidOpts(),ex?ex.paidBy:(me||'joint'),'Payé par')}
    ${chips('for',forOpts(),ex?(ex.for||'common'):'common','Pour')}
    <div class="f2"><label>Libellé (optionnel)<input name="label" placeholder="ex. Marché" value="${ex?esc(ex.label||''):''}"></label><label>Date<input type="date" name="date" value="${ex?ex.date:m===curMonth()?todayIso():m+'-01'}" required></label></div>
-   ${ex&&ex.source==='import'?`<p class="mut">Importée depuis un relevé (${esc(accName(ex.account))}).</p>`:''}${ex?`<button type="button" class="btn ghost" id="dupMisc">Dupliquer (date du jour)</button>`:''}<button class="btn">${ex?'Enregistrer':'Ajouter'}</button>${ex?`<button type="button" class="btn danger" data-del-misc="${ex.id}">${ic('trash',16)} Supprimer</button>`:''}</form>`,()=>{setTimeout(()=>$('#fMisc .amount-in')?.focus(),50);
+   ${ex&&ex.source==='import'?`<p class="mut">Importée depuis un relevé (${esc(accName(ex.account))}).</p>`:''}${ex?`<button type="button" class="btn ghost" id="dupMisc">Dupliquer (date du jour)</button>`:''}<button class="btn">${ex?'Enregistrer':'Ajouter'}</button>${ex?`<button type="button" class="btn danger" data-del-misc="${esc(ex.id)}">${ic('trash',16)} Supprimer</button>`:''}</form>`,()=>{setTimeout(()=>$('#fMisc .amount-in')?.focus(),50);
    $('#fMisc').addEventListener('submit',e=>{e.preventDefault();const f=fd(e.target),a=num(f.amount);if(!a){$('#fMisc .amount-in').focus();return}
     const o={date:f.date,label:f.label.trim(),amount:a,category:f.category,paidBy:f.paidBy,for:f.for,payer:f.for==='common'?'common':f.for};if(ex){Object.assign(ex,o);closeSheet();save();return toast('Dépense modifiée')}D.misc.push({id:uid(),...o});
     if(!D.miscMonth||!f.date.startsWith(D.miscMonth))D.miscMonth=f.date.slice(0,7);closeSheet();save();toast(`Dépense de ${eur(a)} ajoutée`)})});
@@ -207,7 +207,7 @@ function vEpargne(){
   ${H15('epargne')}
   ${typeof projection5Card==='function'?projection5Card():''}
   <button class="btn wide" id="addMonth">${ic('plus',18)} Saisir l’épargne d’un mois</button>
-  ${sec('Historique des affectations')}<div class="list">${m.map(x=>`<button class="item col" data-edit-month="${x.id}"><span class="row-b"><b>${monthLabel(x.month)}</b>${money(x.a+x.b)}</span>
+  ${sec('Historique des affectations')}<div class="list">${m.map(x=>`<button class="item col" data-edit-month="${esc(x.id)}"><span class="row-b"><b>${monthLabel(x.month)}</b>${money(x.a+x.b)}</span>
    <small>${esc(D.names.p1)} ${eur(x.a)} · ${esc(D.names.p2)} ${eur(x.b)}</small>${allocHtml(C.res[x.id].p1,'p1')}${allocHtml(C.res[x.id].p2,'p2')}</button>`).join('')||empty('piggy','Aucun mois saisi. Commence par ajouter tes objectifs.')}</div>
   <section id="sec-interets" class="sec-int" aria-labelledby="h-int"><div class="sec"><h2 id="h-int" tabindex="-1">Intérêts</h2></div>${vInterets()}</section>`;
 }
@@ -255,7 +255,7 @@ function vObjectifs(){
   return `${sec('Objectifs',addBtn('addGoal'))}${D.goals.length?needsCard(R,cm):''}${D.goals.length>2?chips('goalWho',[['','Tous'],['common','Communs'],['p1',D.names.p1],['p2',D.names.p2]],goalF,'Filtrer les objectifs'):''}`+['common','p1','p2'].filter(g=>!goalF||g===goalF).map(g=>{const L=D.goals.filter(x=>x.owner===g);if(!L.length)return'';
    return `<h3 class="group"><span class="dot" style="--pc:${COL[g]}"></span>${esc(g==='common'?'Communs':N(g))}</h3>`+L.map(x=>{
     const sv=C.saved[x.id],rest=Math.max(0,x.target-sv),p=x.target?Math.min(100,sv/x.target*100):0,mo=x.date?monthsBetween(cm,x.date):0,c=C.contrib[x.id];
-    return `<button class="card goal" data-edit-goal="${x.id}" style="--pc:${COL[g]}"><span class="row-b"><b>${esc(x.name)}</b><span class="pct">${p.toFixed(0)} %</span></span>
+    return `<button class="card goal" data-edit-goal="${esc(x.id)}" style="--pc:${COL[g]}"><span class="row-b"><b>${esc(x.name)}</b><span class="pct">${p.toFixed(0)} %</span></span>
      ${bar(p,p>=100?'done':'')}<span class="row-b"><span>${money(sv)} <small class="mut">/ ${eur(x.target)}</small></span><small class="mut">reste ${eur(rest)}</small></span>
      ${x.date&&x.date<cm&&rest>0?`<small class="neg">${ic('alert',13)} Échéance dépassée (${monthLabel(x.date)})</small>`:mo&&rest>0?`<small class="mut">${ic('calendar',13)} ${eur(rest/mo)}/mois pendant ${mo} mois (${monthLabel(x.date)})</small>`:p>=100?`<small class="pos">Objectif atteint 🎉</small>`:''}
      ${needLine(NB[x.id],x)}${g==='common'?personSplit(x,C,cm):`<span class="contrib"><span style="color:var(--p1)">${esc(D.names.p1)} ${eur(c.p1)}</span><span style="color:var(--p2)">${esc(D.names.p2)} ${eur(c.p2)}</span>${x.saved?`<span class="mut">initial ${eur(x.saved)}</span>`:''}</span>`}</button>`}).join('')}).join('')+
@@ -347,7 +347,7 @@ function vPlacements(){
   ${banks.length>1?chips('bankF',[['','Toutes les banques'],...banks.map(b=>[b,b])],bankF,'Filtrer par banque'):''}
   ${banks.filter(b=>!bankF||b===bankF).map(b=>{const G=L.filter(p=>(p.bank||'Sans banque')===b);if(!G.length)return'';const sub=G.reduce((t,p)=>t+placValue(p),0);
     return `<h3 class="group row-b"><span>${esc(b)}</span><span>${eur(sub)}</span></h3><div class="list">${G.map(p=>{const ri=rateInfo(p),t=ptype(p.type),env=isEnv(p),g=gain(p),lv=lastVal(p.id),isDue=due.includes(p);
-     return `<button class="item" data-edit-plac="${p.id}"><span class="avatar" style="--pc:${COL[p.owner]}">${ic('trend',16)}</span>
+     return `<button class="item" data-edit-plac="${esc(p.id)}"><span class="avatar" style="--pc:${COL[p.owner]}">${ic('trend',16)}</span>
      <span class="grow"><b>${esc(p.name||t[1])}</b>${typeof ctQ==='function'&&p.contract?' '+qBadge(ctQ(p),1):''}<small>${t[1]} · ${esc(N(p.owner))}${p.monthly?` · +${eur(p.monthly)}/mois`:''}</small>
      <small class="${ri.auto?'acc':''}">${esc(ri.txt)}</small>
      ${env?`<small>${lv?`Valorisé le ${new Date(lv.date+'T12:00').toLocaleDateString('fr-FR')}`:'Aucune valorisation'}${g.inv?` · <span class="${g.d>=0?'pos':'neg'}">${g.d>=0?'+':''}${eur(g.d)} (${g.pc.toFixed(1)} %)</span>`:''}</small>`:''}
@@ -409,7 +409,7 @@ function placSheet(id,draft){const p=draft||D.placements.find(x=>x.id===id)||{ow
 /* Carte de rappel sur l'accueil */
 function remindCard(){const due=dueValuations();if(!due.length)return'';
   return `<div class="card remind-card"><h2>${ic('alert',18)} Mettre à jour la valorisation</h2><p class="mut">Rappel le ${(D.reminderDay||1)==1?"1er":D.reminderDay} de chaque mois : saisissez le montant indiqué par votre banque ou assureur.</p>
-   ${due.map(p=>{const lv=lastVal(p.id);return `<form class="qval" data-pid="${p.id}"><label class="grow">${esc(p.name||ptype(p.type)[1])}<small>${lv?`Dernière : ${eur(lv.value)} le ${new Date(lv.date+'T12:00').toLocaleDateString('fr-FR')}`:'Jamais valorisé'}</small>
+   ${due.map(p=>{const lv=lastVal(p.id);return `<form class="qval" data-pid="${esc(p.id)}"><label class="grow">${esc(p.name||ptype(p.type)[1])}<small>${lv?`Dernière : ${eur(lv.value)} le ${new Date(lv.date+'T12:00').toLocaleDateString('fr-FR')}`:'Jamais valorisé'}</small>
      <input name="value" inputmode="decimal" placeholder="${lv?String(lv.value).replace('.',','):'0'}" aria-label="Nouvelle valorisation de ${esc(p.name||ptype(p.type)[1])} en euros" required></label><button class="btn small">OK</button></form>`}).join('')}</div>`}
 /* ---------- Réglages ---------- */
 function vReglages(){
@@ -669,7 +669,7 @@ function vAccueil(){
     const who=f.kind==='annual'?'échéance annuelle':f.kind==='loan'?(f.inFixed?'crédit (déjà en charges)':'crédit'):(typeof paidName==='function'?paidName(f.paidBy):'');
     return `<div class="item"><span class="day" aria-hidden="true">${f.day}</span><span class="grow"><b>${esc(f.label)}</b><small>${when}${who?` · ${esc(who)}`:''}</small></span>${money(f.amount)}</div>`}).join('')||empty('calendar','Ajoute des charges avec un jour de prélèvement.')}</div>
   ${sec('Objectifs',`<button class="link" data-goto="objectifs">Tout voir</button>`)}
-  <div class="list">${goals.map(({g,p})=>`<button class="item col" data-edit-goal="${g.id}"><span class="row-b"><b>${esc(g.name)}</b><span class="pct" style="--pc:${COL[g.owner]}">${p.toFixed(0)} %</span></span>${bar(p,p>=100?'done':'')}<small>${eur(C.saved[g.id])} sur ${eur(g.target)}</small></button>`).join('')||empty('target','Aucun objectif pour l’instant.')}</div>
+  <div class="list">${goals.map(({g,p})=>`<button class="item col" data-edit-goal="${esc(g.id)}"><span class="row-b"><b>${esc(g.name)}</b><span class="pct" style="--pc:${COL[g.owner]}">${p.toFixed(0)} %</span></span>${bar(p,p>=100?'done':'')}<small>${eur(C.saved[g.id])} sur ${eur(g.target)}</small></button>`).join('')||empty('target','Aucun objectif pour l’instant.')}</div>
   <nav class="shortcuts" aria-label="Raccourcis"><button data-goto="assurances">${ic('shield',18)}<span>Assurances</span></button><button data-goto="epargne" data-scroll="sec-interets">${ic('trend',18)}<span>Intérêts</span></button><button data-goto="bilans">${ic('chart',18)}<span>Bilans</span></button><button data-goto="budget" data-seg-to="comptes">${ic('wallet',18)}<span>Comptes</span></button><button data-goto="patrimoine">${ic('home',18)}<span>Patrimoine</span></button><button data-goto="annuel">${ic('piggy',18)}<span>Bilan annuel</span></button><button data-goto="projets">${ic('target',18)}<span>Projets</span></button></nav>
   ${sec('Activité récente',`<button class="link" data-goto="activite">Historique</button>`)}
   <div class="list">${D.history.slice(0,4).map(histItem).join('')||empty('repeat','Les modifications apparaîtront ici.')}</div></details>`;
