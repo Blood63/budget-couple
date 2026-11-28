@@ -3,6 +3,7 @@ toasts qui passent à la ligne, case « échéance de cette année reste à paye
 export CSV payeur. Données fictives, aucun Supabase réel."""
 import subprocess,time,json,os,sys
 sys.path.insert(0,os.path.dirname(__file__));from fake_supabase import Fake
+from axeutil import add_axe
 from playwright.sync_api import sync_playwright
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');OUT=os.environ.get('OUT','/tmp/v17');os.makedirs(OUT,exist_ok=True)
 PORT=18775;srv=subprocess.Popen(['python3','-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
@@ -86,7 +87,7 @@ try:
 
   # 4) toasts longs : pas de coupe, contraste, bouton Annuler cliquable
   for w,sc in ((320,'dark'),(390,'light'),(1280,'dark')):
-    pg=dev('2026-11-10T10:00:00+01:00',w=w,scheme=sc);pg.add_script_tag(path='/tmp/axe.min.js')
+    pg=dev('2026-11-10T10:00:00+01:00',w=w,scheme=sc);add_axe(pg)
     pg.evaluate("toastUndo('Échéance payée : encore en retard pour janvier 2028 — message long de contrôle',()=>{})")
     pg.wait_for_timeout(400)
     tw=pg.evaluate("""() => {const t=document.getElementById('toast');const r=t.getBoundingClientRect();return {left:r.left,right:r.right,vw:innerWidth,sw:t.scrollWidth,cw:t.clientWidth,wrap:getComputedStyle(t).whiteSpace,undo:!!t.querySelector('.toast-undo')};}""")
@@ -148,7 +149,7 @@ try:
 
   # 8) largeurs / thèmes + axe sur accueil et charges
   for w,sc in ((320,'light'),(390,'dark'),(1280,'light')):
-    pg=dev('2026-11-10T10:00:00+01:00',w=w,scheme=sc);pg.add_script_tag(path='/tmp/axe.min.js')
+    pg=dev('2026-11-10T10:00:00+01:00',w=w,scheme=sc);add_axe(pg)
     v=pg.evaluate(AX);assert not v,(w,sc,'accueil',v);assert ovf(pg,w)
     pg.screenshot(path=f'{OUT}/v17-accueil-{w}-{sc}.png',full_page=True)
     pg.evaluate("go('budget');budgetSeg='fixes';render()");pg.wait_for_timeout(250)

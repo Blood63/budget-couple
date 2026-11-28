@@ -1,6 +1,9 @@
 """Répartition manuelle de la cible des objectifs communs (%, presets, montants fixes), affichage par personne, recalcul de l'historique, migration v10→v11."""
 import subprocess,time,json,os
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');OUT=os.environ.get('OUT','/tmp')
 srv=subprocess.Popen(['python3','-m','http.server','18765'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 D={"version":10,"names":{"p1":"Paul","p2":"Lucie"},"ratio":60,"accounts":[],"fixed":[],"incomes":[],"misc":[],"placements":[],"transfer":{"amount":0},
@@ -15,7 +18,7 @@ try:
   b=p.chromium.launch();c=b.new_context(viewport={'width':390,'height':844},locale='fr-FR',timezone_id='Europe/Paris')
   c.add_init_script(f"if(!sessionStorage.s){{localStorage.setItem('budget-couple-data',{json.dumps(json.dumps(D))});localStorage.setItem('budget-couple-me','p1');sessionStorage.s=1}}")
   pg=c.new_page();pg.clock.install(time='2026-10-14T10:00:00+02:00');pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(m.text))
-  pg.goto('http://localhost:18765/');pg.wait_for_function('RATES!==null');pg.wait_for_timeout(400);pg.add_script_tag(path='/tmp/axe.min.js')
+  pg.goto('http://localhost:18765/');pg.wait_for_function('RATES!==null');pg.wait_for_timeout(400);add_axe(pg)
   d=pg.evaluate('D');assert d['version']==16 and d['goals'][0]['split'] is None and len(d['months'])==3 and d['months'][2]['manual']['p2']['g1']==150;print('MIGRATION v10→v11 OK')
   r0=C(pg);IN=1400
   assert abs(total_in(r0)-IN)<0.02,r0

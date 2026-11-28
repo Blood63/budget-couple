@@ -2,6 +2,7 @@
 accueil allégé, bandeau hors ligne, thème clair/sombre, manifest. Données 100 % fictives, Supabase simulé."""
 import subprocess,time,json,os,sys,re
 sys.path.insert(0,os.path.dirname(__file__));from fake_supabase import Fake
+from axeutil import add_axe
 from playwright.sync_api import sync_playwright
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');OUT=os.environ.get('OUT','/tmp/v13');os.makedirs(OUT,exist_ok=True)
 PORT=18770;srv=subprocess.Popen(['python3','-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
@@ -68,7 +69,7 @@ try:
   # 4) Invitation : lien complet / code seul
   A.evaluate("go('reglages')");A.click('#inviteBtn');A.wait_for_timeout(200);assert 'Lien complet' in A.locator('#invitePanel').inner_text()
   A.click('[data-inv=code]');A.wait_for_timeout(200);t=A.locator('#invitePanel').inner_text();assert 'code d’espace est le vrai secret' in t and A.locator('#inviteLink').input_value()==CFG['space']
-  A.add_script_tag(path='/tmp/axe.min.js');v=A.evaluate(AX);print('AXE réglages/invitation',v);assert not v
+  add_axe(A);v=A.evaluate(AX);print('AXE réglages/invitation',v);assert not v
   A.evaluate("document.querySelector('#tabs').style.display='none'");A.locator('#invitePanel').screenshot(path=f'{OUT}/v13-invitation-code-seul.png')
   A.locator('#securityCard').screenshot(path=f'{OUT}/v13-securite.png');A.evaluate("document.querySelector('#tabs').style.display=''")
 
@@ -125,7 +126,7 @@ try:
   # 8) Thème clair/sombre (auto + manuel) et axe sur tous les onglets à 320/390/768
   for scheme in ['light','dark']:
     for w in [320,390,768]:
-      T=dev('T',F,'p1',cfg={**CFG,'space':nw},scheme=scheme,w=w);T.add_script_tag(path='/tmp/axe.min.js')
+      T=dev('T',F,'p1',cfg={**CFG,'space':nw},scheme=scheme,w=w);add_axe(T)
       bg=T.evaluate("getComputedStyle(document.body).backgroundColor");assert ('243, 245, 250' in bg)==(scheme=='light'),bg
       for tab in ['accueil','budget','epargne','objectifs','placements','assurances','bilans','activite','reglages']:
         T.evaluate(f"go('{tab}')");T.wait_for_timeout(250)

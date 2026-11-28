@@ -1,6 +1,9 @@
 """v15 : charges annuelles, précaution, crédits, patrimoine, abonnements, bilan annuel, sauvegarde, rappels. Données 100 % fictives, aucun Supabase."""
 import subprocess,time,json,os,hashlib
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');OUT=os.environ.get('OUT','/tmp/v15');os.makedirs(OUT,exist_ok=True)
 PORT=18772;srv=subprocess.Popen(['python3','-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 URL=f'http://localhost:{PORT}/'
@@ -129,7 +132,7 @@ try:
         seed=dict(SEED);seed['annuals']=[{"id":"an1","label":"Taxe fictive","amount":900,"month":11,"split":50,"saved":100}];seed['loans']=[{"id":"lo1","label":"Prêt fictif","principal":10000,"rate":2,"months":48,"start":"2025-03","owner":"p2"}]
         seed['networth']=[{"id":"nw-2026-08","month":"2026-08","p1":1,"p2":2,"common":3,"total":6,"assets":6,"debts":0},{"id":"nw-2026-09","month":"2026-09","p1":2,"p2":3,"common":4,"total":9,"assets":9,"debts":0}]
         pg=dev(sc,w,seed=seed,view=v);pg.evaluate("localStorage.setItem('budget-couple-reminders','{\"on\":true}');render()");pg.wait_for_timeout(150)
-        pg.add_script_tag(path='/tmp/axe.min.js');r=pg.evaluate(AX);assert not r,(sc,w,v,r)
+        add_axe(pg);r=pg.evaluate(AX);assert not r,(sc,w,v,r)
         ov=pg.evaluate("document.documentElement.scrollWidth-innerWidth");assert ov<=0,(sc,w,v,ov)
         if w==320 and v=="go('patrimoine')":pg.screenshot(path=f'{OUT}/v15-patrimoine-320-{sc}.png',full_page=True)
         pg.context.close()

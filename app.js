@@ -492,7 +492,10 @@ async function sbErr(r){let j={};try{j=await r.json()}catch{}const m=j.message||
   if(r.status===404||j.code==='PGRST205'||j.code==='42P01')return'Table budget_spaces introuvable : exécutez supabase/schema.sql dans le SQL Editor de Supabase.';
   if(r.status===401||/api key|apikey|JWT/i.test(m))return'Clé refusée ('+r.status+') : vérifiez la clé publishable/anon (attention aux l/I).';
   if(r.status===403||j.code==='42501')return secureMode===true?'Accès refusé par les politiques RLS : vérifiez que supabase/secure.sql est bien installé. Ne ré-exécutez pas schema.sql après secure.sql (cela rouvrirait les anciennes politiques).':'Accès refusé par les politiques RLS : exécutez supabase/schema.sql, puis supabase/secure.sql pour renforcer la sécurité. Ne ré-exécutez pas schema.sql une fois secure.sql en place.';
-  if(j.code==='23514')return'Code d’espace trop court (8 caractères minimum).';
+  if(j.code==='23514')return m&&/80 caractères/.test(m)?m:'Code d’espace trop court (8 caractères minimum).';
+  if(j.code==='54000'||/volumineuses|2 Mo/i.test(m))return'Données trop volumineuses (maximum 2 Mo).';
+  if(j.code==='53400'||/trop d[’']essais|trop de créations|trop d[’']écritures/i.test(m))
+    return'Trop de tentatives, réessayez dans quelques minutes.';
   return'Erreur Supabase '+r.status+(m?' : '+m:'');}
 function netErr(e){return e&&e.sb?e.sb:'Impossible de joindre '+(cfg.url||'Supabase')+' : vérifiez l’URL (projet .supabase.co complet) et la connexion.'}
 function showErr(t){lastErr=t;const m=$('#syncMsg');if(m)m.textContent=t}

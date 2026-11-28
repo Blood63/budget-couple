@@ -1,5 +1,6 @@
 import subprocess,time,json,sys
 sys.path.insert(0,__import__('os').path.dirname(__file__));from fake_supabase import Fake
+from axeutil import add_axe
 from playwright.sync_api import sync_playwright
 srv=subprocess.Popen(['python3','-m','http.server','18765'],cwd=__import__('os').path.join(__import__('os').path.dirname(__file__),'..','..'),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 errs=[]
@@ -47,7 +48,7 @@ with sync_playwright() as p:
   pg.goto('http://localhost:18765/');pg.wait_for_timeout(600);pg.click('#gear');pg.wait_for_timeout(400);pg.focus('#openHist');pg.keyboard.press('Enter');pg.wait_for_timeout(600);pg.screenshot(path='/tmp/v3-9-historique.png')
   n=pg.locator('#view .list .item').count();pg.check('[name=histWho][value=p2]',force=True);pg.wait_for_timeout(200);print('HISTORIQUE',n,'→ filtre Julie',pg.locator('#view .list .item').count())
   # accessibilité : axe-core
-  pg.add_script_tag(url='https://cdn.jsdelivr.net/npm/axe-core@4/axe.min.js')
+  add_axe(pg)
   for t in ['accueil','budget','epargne','objectifs','placements']:
     pg.click(f'[data-tab={t}]');pg.wait_for_timeout(1100)
     r=pg.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa']}).then(r=>r.violations.map(v=>v.id+':'+v.nodes.length))");print('AXE',t,r)

@@ -34,12 +34,12 @@ Les données sont versionnées (actuellement **v15**) et migrées automatiquemen
 
 ## Tests
 ```bash
-node tests/test_store.js                 # migrations (toutes versions → v15), fusion, ISIN, impôt
+node tests/test_store.js                 # migrations (toutes versions → v16), fusion, ISIN, impôt
 node tests/test_finance.js               # comptes, intérêts par quinzaines, extraction assurance, arrondis au centime
 node tests/test_plan.js                  # charges annuelles, crédits, patrimoine, rappels (plan.js)
 node tests/test_quality.js               # indicateur de qualité assurances / contrats
 python3 tests/test_check_rates.py        # script de vérification des taux
-bash tests/sql/run.sh                    # secure.sql sur un PostgreSQL local jetable (jamais sur le vrai projet)
+bash tests/sql/run.sh                    # secure.sql / secure_v18.sql sur un Postgres 17 local (jamais le vrai projet)
 python3 tests/e2e/test_sync_deux_appareils.py   # Playwright : 2 appareils simulés en parallèle
 python3 tests/e2e/test_tableau_de_bord.py
 python3 tests/e2e/test_placements.py
@@ -52,7 +52,12 @@ python3 tests/e2e/test_xss.py            # aucune saisie (prénoms, banques, lib
 python3 tests/e2e/test_invitation.py     # lien d'invitation : serveur affiché, confirmation si projet différent
 python3 tests/e2e/test_largeur.py        # cartes par personne à 320/360/390 px, jamais coupées
 python3 tests/e2e/test_montants.py       # plafond, arrondi au centime, confirmation des gros montants
+python3 tests/e2e/test_horloge.py        # synchro : horloge en retard et réglages fusionnés par clé
+python3 tests/e2e/test_csp.py            # Content-Security-Policy : aucune violation dans la console
 ```
+La CI GitHub Actions (`.github/workflows/ci.yml`) lance les tests unitaires Node, les tests SQL
+(Postgres 17) et toutes les suites Playwright à chaque push ou pull request vers `main`.
+
 Tous les autres `tests/e2e/test_*.py` se lancent de la même façon (chacun démarre son serveur local sur un port dédié et bloque tout
 réseau externe : Supabase est simulé par `tests/e2e/fake_supabase.py`, avec des données fictives).
 Les documents de test (`tests/fixtures/`) sont fictifs et générés par `tests/fixtures/generer_documents_fictifs.py`.
@@ -84,7 +89,7 @@ python3 -m http.server 8000
 
 ## Structure
 ```
-index.html  style.css  manifest-v2.webmanifest  sw.js  rates.json  market.json
+index.html  theme.js  style.css  manifest-v2.webmanifest  sw.js  rates.json  market.json
 store.js       données, migrations, fusion champ par champ (synchro sans perte)
 finance.js     calculs purs : intérêts, comptes, relevés, assurances, arrondis au centime
 accounts.js  insurance.js  interests.js  reports.js  statements.js  quality.js  charts.js  insights.js  debts.js
@@ -94,8 +99,9 @@ v15.js         écrans charges annuelles, crédits, patrimoine, bilan annuel, ra
 storage.js     documents d'assurance (Supabase Storage privé + repli local)
 app.js         écrans principaux, navigation, saisie
 icons/  vendor/ (qrcode, pdf.js, tesseract.js + français)
-supabase/schema.sql  supabase/storage.sql  supabase/secure.sql
-scripts/check_rates.py  .github/workflows/taux.yml  tests/ (unitaires, sql/, e2e/, fixtures/)
+supabase/schema.sql  supabase/storage.sql  supabase/secure.sql  supabase/secure_v18.sql
+.github/workflows/ci.yml  .github/workflows/taux.yml  tests/run_e2e.sh
+scripts/check_rates.py  tests/ (unitaires, sql/, e2e/, fixtures/)
 ```
 
 ## v4 — Enveloppes à valorisation globale (format de données v6)
@@ -235,3 +241,47 @@ Après : accès uniquement via les fonctions `get_space` / `save_space` / `sync_
   répartition automatique de l’épargne au centime exact (plus de centime créé).
 - Libellé « capital restant dû fin <mois> ». Aucune migration de données.
 - Service worker `budget-couple-v30`.
+
+## v18 — phase 2 : synchronisation, stockage, SQL et CI
+- **Horloge logique monotone** : un téléphone dont l’horloge retarde ne perd plus ses modifications
+  (ni ses suppressions). Un horodatage distant en avance de plus de 24 h reste accepté (monotonicité
+  conservée) et affiche un avertissement non bloquant dans Réglages.
+- **Réglages fusionnés clé par clé** (migration additive **v16** : table `suk` initialisée depuis `su`,
+  aucune valeur réelle n’est écrasée). Alice peut changer le plafond Courses pendant que Bruno change
+  Restaurants : les deux modifications sont conservées.
+- **Pierres tombales** : les suppressions de plus de 365 jours sont purgées lors d’une sauvegarde ou
+  d’une synchro saine. Une coupe `tombCut` est enregistrée dans le document pour qu’un appareil
+  resté hors ligne plus d’un an ne ressuscite pas un élément déjà purgé. (Une saisie jamais
+  synchronisée et plus vieille que cette coupe peut être écartée : laissez la synchro se faire
+  régulièrement.)
+- **Ancien espace** : « Vider l’ancien espace » supprime d’abord les documents Storage de l’ancien
+  dossier ; si un fichier échoue, rien n’est vidé et vous pouvez réessayer.
+- **SQL (S2, S4)** : plafond de 2 Mo par document, format des *nouveaux* codes d’espace
+  (8 à 80 caractères : lettres, chiffres, point, tiret, underscore — les codes déjà créés restent
+  valides), limitation des essais de codes inconnus et des créations, policies Storage limitées
+  aux PDF/JPEG/PNG/WebP/HEIC et à 80 fichiers par espace. Script idempotent.
+- **Content-Security-Policy** : `script-src 'self'` (le script de thème est dans `theme.js`),
+  `connect-src 'self' https://*.supabase.co`, workers et WASM locaux pour pdf.js / tesseract.
+- **CI** : `.github/workflows/ci.yml` (tests Node, SQL Postgres 17, e2e Playwright + axe-core).
+
+### Mise à jour SQL à faire une fois (vous seul, dans Supabase)
+
+L’appli **n’exécute jamais** ces scripts sur votre projet. Dans le SQL Editor de Supabase :
+
+1. Si la sécurité renforcée n’est pas encore en place : exécutez `supabase/schema.sql`, puis
+   `supabase/storage.sql`, puis `supabase/secure.sql` (déjà idempotent, il inclut les garde-fous v18).
+2. Si `secure.sql` a déjà été exécuté (version v13) : exécutez `supabase/secure_v18.sql`
+   (ou relancez simplement le `secure.sql` à jour — même contenu, sans risque).
+3. Vérifications en lecture seule (aucun changement de donnée) :
+
+```sql
+select count(*) as espaces_conserves from public.budget_spaces;
+select count(*) as fichiers_conserves from storage.objects where bucket_id = 'documents';
+select has_table_privilege('anon','public.budget_spaces','select') as anon_lit_table; -- false
+select has_table_privilege('anon','public.bc_rate','select') as anon_lit_limites;     -- false
+select proname, prosecdef from pg_proc where proname in ('get_space','save_space','sync_ts');
+```
+
+4. Ensuite, dans l’appli : Réglages doit afficher « Sécurité renforcée : Oui ». Après un changement
+   de code d’espace, quand votre partenaire a rejoint le nouveau code, utilisez « Vider l’ancien
+   espace » (les documents de l’ancien dossier sont alors vraiment supprimés).

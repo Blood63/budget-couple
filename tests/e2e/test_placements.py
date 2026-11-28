@@ -1,6 +1,9 @@
 """Playwright : migration v5→v6 (lignes → valorisation), enveloppes, rappel mensuel, validations, retour Android."""
 import subprocess,time,json,os
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..');OUT=os.environ.get('SHOTS','/tmp')
 srv=subprocess.Popen(['python3','-m','http.server','18765'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 errs=[]
@@ -61,7 +64,7 @@ with sync_playwright() as p:
   pg.keyboard.press('Escape');pg.wait_for_timeout(300)
   # objectifs : atteint / échéance dépassée
   pg.click('[data-tab=objectifs]');pg.wait_for_timeout(1100);t=pg.inner_text('#view');assert 'Objectif atteint' in t and 'Échéance dépassée' in t;pg.screenshot(path=f'{OUT}/v4-5-objectifs.png');print('OBJECTIFS états OK')
-  pg.add_script_tag(url='https://cdn.jsdelivr.net/npm/axe-core@4/axe.min.js') if not os.path.exists('/tmp/axe.min.js') else pg.add_script_tag(path='/tmp/axe.min.js')
+  add_axe(pg)
   for t in ['accueil','placements']:
     pg.click(f'[data-tab={t}]');pg.wait_for_timeout(1000);print('AXE',t,pg.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa']}).then(r=>r.violations.map(v=>v.id+':'+v.nodes.length))"))
   # accueil vide : guide de démarrage

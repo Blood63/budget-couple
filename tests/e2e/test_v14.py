@@ -1,6 +1,9 @@
 """v14 : effort mensuel par personne pour les objectifs. Données 100 % fictives, aucun Supabase."""
 import subprocess,time,json,os,sys
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');OUT=os.environ.get('OUT','/tmp/v14');os.makedirs(OUT,exist_ok=True)
 PORT=18771;srv=subprocess.Popen(['python3','-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 URL=f'http://localhost:{PORT}/'
@@ -45,7 +48,7 @@ try:
   pg.context.close()
   for sc in ['light','dark']:
     for w in [320,390,768]:
-      pg=dev(sc,w);pg.add_script_tag(path='/tmp/axe.min.js');v=pg.evaluate(AX);assert not v,(sc,w,v)
+      pg=dev(sc,w);add_axe(pg);v=pg.evaluate(AX);assert not v,(sc,w,v)
       ov=pg.evaluate("document.documentElement.scrollWidth-innerWidth");assert ov<=0,(sc,w,ov)
       if w==320:pg.screenshot(path=f'{OUT}/v14-objectifs-320-{sc}.png',full_page=True)
       pg.context.close()

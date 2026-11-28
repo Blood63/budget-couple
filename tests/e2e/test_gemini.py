@@ -1,6 +1,9 @@
 """Vérification des propositions externes : dates locales (minuit), recherche sans perte de focus, lien d'invitation masqué, plafonds PEA/livrets dans les conseils. Données fictives, réseau externe bloqué."""
 import subprocess,time,json,os
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');OUT=os.environ.get('OUT','/tmp')
 srv=subprocess.Popen(['python3','-m','http.server','18768'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 CFG={"url":"https://exemple-fictif.supabase.co","key":"sb_publishable_FICTIF","space":"Exemple-espace-0000"}
@@ -17,7 +20,7 @@ try:
   c.add_init_script(f"if(!sessionStorage.s){{localStorage.setItem('budget-couple-data',{json.dumps(json.dumps(D))});localStorage.setItem('budget-couple-cfg',{json.dumps(json.dumps(CFG))});localStorage.setItem('budget-couple-me','p1');sessionStorage.s=1}}")
   c.route('**/*',lambda r:r.continue_() if r.request.url.startswith('http://localhost:18768') else r.abort())
   pg=c.new_page();pg.clock.install(time='2026-11-01T00:30:00+01:00');pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and 'Failed to fetch' not in m.text and 'ERR_FAILED' not in m.text and errs.append(m.text))
-  pg.goto('http://localhost:18768/');pg.wait_for_function('RATES!==null');pg.wait_for_timeout(700);pg.add_script_tag(path='/tmp/axe.min.js')
+  pg.goto('http://localhost:18768/');pg.wait_for_function('RATES!==null');pg.wait_for_timeout(700);add_axe(pg)
   # 1) minuit local : 00h30 à Paris le 1er novembre (encore le 31 octobre en UTC)
   dates=pg.evaluate("[todayIso(),curMonth(),localIso(new Date('2026-10-31T23:30:00Z'))]");print('dates locales',dates);assert dates==['2026-11-01','2026-11','2026-11-01'],dates
   pg.evaluate("budgetSeg='diverses';go('budget')");pg.wait_for_timeout(500);pg.evaluate("miscSheet()");pg.wait_for_selector('#fMisc');assert pg.input_value('#fMisc [name=date]')=='2026-11-01';pg.evaluate("closeSheet()")

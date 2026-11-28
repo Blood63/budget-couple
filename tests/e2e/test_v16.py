@@ -2,6 +2,7 @@
 qrcode.js à la demande, contraste du toast. Données fictives, aucun Supabase réel (faux PostgREST local)."""
 import subprocess,time,json,os,sys
 sys.path.insert(0,os.path.dirname(__file__));from fake_supabase import Fake
+from axeutil import add_axe
 from playwright.sync_api import sync_playwright
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');OUT=os.environ.get('OUT','/tmp/v16');os.makedirs(OUT,exist_ok=True)
 PORT=18774;srv=subprocess.Popen(['python3','-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
@@ -36,7 +37,7 @@ try:
   ovf=lambda pg,w:pg.evaluate('document.documentElement.scrollWidth')<=w
   AX="axe.run(document,{runOnly:['wcag2a','wcag2aa']}).then(r=>r.violations.map(v=>v.id+':'+v.nodes.length))"
   # ===== 1) charge annuelle en retard (5 novembre 2026 : « Taxe fictive » de mars jamais marquée payée) =====
-  pg=dev('2026-11-05T10:00:00+01:00');pg.add_script_tag(path='/tmp/axe.min.js')
+  pg=dev('2026-11-05T10:00:00+01:00');add_axe(pg)
   t=norm(pg.inner_text('#annLate'));print('HOME',t[:160]);assert 'Échéance annuelle en retard' in t and 'Taxe fictive' in t and 'mars 2026' in t and 'Assurance' not in t
   assert 'Rappels' not in norm(pg.inner_text('main')) or 'non marquée payée' not in norm(pg.inner_text('#remCard')) if pg.locator('#remCard').count() else True
   v=pg.evaluate(AX);assert not v,v;assert ovf(pg,390);pg.screenshot(path=f'{OUT}/v16-accueil-retard-390-sombre.png',full_page=True)
@@ -63,7 +64,7 @@ try:
   pg.context.close()
   # passage de mois : décembre non payé → en retard dès janvier ; largeurs et thèmes
   for w,sc in ((320,'light'),(390,'dark'),(768,'light')):
-    pg=dev('2027-01-03T10:00:00+01:00',w=w,scheme=sc);pg.add_script_tag(path='/tmp/axe.min.js')
+    pg=dev('2027-01-03T10:00:00+01:00',w=w,scheme=sc);add_axe(pg)
     t=norm(pg.inner_text('#annLate'));assert 'Assurance fictive' in t and 'décembre 2026' in t and 'Taxe fictive' in t,t
     assert ovf(pg,w);v=pg.evaluate(AX);assert not v,(w,sc,v)
     pg.screenshot(path=f'{OUT}/v16-accueil-retard-{w}-{sc}.png',full_page=True)
@@ -116,7 +117,7 @@ try:
   # ===== 6) contraste du toast « Annuler » (WCAG AA), thèmes clair/sombre, 3 largeurs =====
   for w in (320,390,768):
     for sc in ('light','dark'):
-      pg=dev('2026-11-10T10:00:00+01:00',w=w,scheme=sc);pg.add_script_tag(path='/tmp/axe.min.js');pg.evaluate("toastUndo('Supprimé',()=>{})");pg.wait_for_timeout(500)
+      pg=dev('2026-11-10T10:00:00+01:00',w=w,scheme=sc);add_axe(pg);pg.evaluate("toastUndo('Supprimé',()=>{})");pg.wait_for_timeout(500)
       v=pg.evaluate("axe.run('#toast',{runOnly:['wcag2aa']}).then(r=>r.violations.map(v=>v.id))");assert not v,(w,sc,v);pg.context.close()
   print('ERREURS',errs);assert not errs;print('V16 OK')
   b.close()

@@ -1,6 +1,9 @@
 """Comptes, intérêts (livret par quinzaines, fonds euros), bilans mensuels ; horloge fixée au 3 janvier 2027. Données fictives."""
 import subprocess,time,json,os
 from playwright.sync_api import sync_playwright
+import sys,os
+sys.path.insert(0,os.path.dirname(__file__))
+from axeutil import add_axe
 ROOT=os.path.join(os.path.dirname(__file__),'..','..');OUT=os.environ.get('OUT','/tmp')
 srv=subprocess.Popen(['python3','-m','http.server','18765'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 D={"version":7,"names":{"p1":"Paul","p2":"Lucie"},"ratio":55,
@@ -26,7 +29,7 @@ try:
   assert d['version']==16 and [r['id'] for r in d['reports']]==['rep-2026-12'],d['reports'];r=d['reports'][0]
   assert r['savings']=={'p1':350,'p2':200} and r['prevSavings']==550 and r['misc']==120 and r['goals'][0]['saved']==400+300+250+350+200,r
   t=pg.inner_text('#view');assert 'Bilan de décembre 2026' in t and 'Intérêts 2026 à valider' in t;print('BILAN + CARTE INTÉRÊTS OK')
-  pg.add_script_tag(path='/tmp/axe.min.js');v=pg.evaluate(AX);print('AXE accueil',v);assert not v
+  add_axe(pg);v=pg.evaluate(AX);print('AXE accueil',v);assert not v
   pg.wait_for_timeout(800);pg.screenshot(path=f'{OUT}/v7-1-accueil-janvier.png')
   est=pg.evaluate("liInt(D.placements[0],2026)");print('livret estimé',est['amount'],'B0',est['B0']);assert est['B0']==7700 and 100<est['amount']<200
   f='form.qint[data-pid=pl1]';pg.fill(f+' [name=amount]','131,25');pg.click(f+' button:not([type])');pg.wait_for_timeout(300)
@@ -44,7 +47,7 @@ try:
   pg.evaluate("closeSheet()");pg.evaluate("placSheet('pl2')");pg.wait_for_timeout(400);assert 'Fonds euros ≈' in pg.inner_text('#sheet')
   # comptes : toutes largeurs
   for w in (360,390,430):
-    q=page(w);q.evaluate("budgetSeg='comptes';go('budget')");q.wait_for_timeout(700);q.add_script_tag(path='/tmp/axe.min.js');v=q.evaluate(AX);print('AXE comptes',w,v);assert not v
+    q=page(w);q.evaluate("budgetSeg='comptes';go('budget')");q.wait_for_timeout(700);add_axe(q);v=q.evaluate(AX);print('AXE comptes',w,v);assert not v
     sw=q.evaluate("document.documentElement.scrollWidth");assert sw<=w,('débordement',w,sw)
     for t in ['accueil','assurances','epargne','bilans','placements','reglages']:
       q.evaluate(f"go('{t}')");q.wait_for_timeout(250);sw=q.evaluate("document.documentElement.scrollWidth");assert sw<=w,('débordement',t,w,sw)
