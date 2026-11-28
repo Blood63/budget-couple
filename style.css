@@ -345,9 +345,11 @@ fieldset.feed{border:1px solid rgba(var(--tint),.1);border-radius:var(--r-sm);pa
 .proj-links{display:grid;gap:10px;margin:8px 0 16px}
 .proj-card{text-align:left;width:100%;display:grid;gap:4px}
 .proj-card b{font-size:16px}
-.prio-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.prio-row{display:flex;gap:8px;align-items:center;min-height:44px}
+.prio-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;min-width:0}
+.prio-row{display:flex;gap:6px;align-items:center;min-height:44px;min-width:0}
+.prio-row .grow{min-width:0;flex:1 1 auto;overflow-wrap:anywhere;word-break:break-word}
 .prio-n{flex:0 0 28px;height:28px;border-radius:8px;background:var(--sunk);display:grid;place-items:center;font-weight:700}
+.prio-row .icon-btn{flex:0 0 40px}
 .cmp-table{width:100%;border-collapse:collapse;font-size:13px}
 .cmp-table th,.cmp-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere;white-space:normal}
 .cmp-table th:first-child,.cmp-table td:first-child{text-align:left}
