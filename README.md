@@ -91,7 +91,7 @@ python3 -m http.server 8000
 
 ## Structure
 ```
-index.html  theme.js  style.css  manifest-v2.webmanifest  sw.js  rates.json  market.json
+index.html  style.css  manifest-v2.webmanifest  sw.js  rates.json  market.json
 store.js       données, migrations, fusion champ par champ (synchro sans perte)
 finance.js     calculs purs : intérêts, comptes, relevés, assurances, arrondis au centime
 accounts.js  insurance.js  interests.js  reports.js  statements.js  quality.js  charts.js  insights.js  debts.js
@@ -306,6 +306,9 @@ Après : accès uniquement via les fonctions `get_space` / `save_space` / `sync_
   après découpage) ; `v15.js` renommé `ui-plan.js` ; `isDefaultValue` partagé entre fusion et
   restauration ; ESLint (bugs réels) dans la CI — il a trouvé un libellé de catégorie brut dans le bilan
   du mois (corrigé). `vendor/VERSIONS.md` documente les bibliothèques embarquées.
+- **Chargement** : le petit script de thème est en ligne dans `index.html` (autorisé par son empreinte
+  sha256 dans la CSP, vérifiée par `scripts/build.js --check`) ; plus de recalcul de mise en page forcé au
+  premier affichage.
 - **Notifications appli fermée (Web Push)** : non activées. Note d’architecture : `docs/web-push.md`.
 - Service worker `budget-couple-v33`.
 

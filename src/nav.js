@@ -104,8 +104,12 @@ function render(dir = 0) {
     }
   }
   if (animate && !reduced()) {
-    v.classList.remove('enter-l', 'enter-r');
-    void v.offsetWidth;
+    // Relancer l'animation d'entrée n'exige un recalcul de mise en page que si une classe d'entrée est
+    // déjà posée (changement d'onglet) ; au premier affichage, on évite ce recalcul forcé (Lighthouse).
+    if (v.classList.contains('enter-l') || v.classList.contains('enter-r')) {
+      v.classList.remove('enter-l', 'enter-r');
+      void v.offsetWidth;
+    }
     v.classList.add(dir < 0 ? 'enter-l' : 'enter-r');
     countUp(v);
   }

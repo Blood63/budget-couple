@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const esbuild = require('esbuild');
 const ROOT = path.join(__dirname, '..');
-// Ordre de chargement (celui des anciennes balises <script> de index.html) ; theme.js reste à part, dans <head>.
+// Ordre de chargement (celui des anciennes balises <script> de index.html)  ; le thème (clair/sombre) est un court script en ligne dans <head>, autorisé par son empreinte CSP.
 const SOURCES = [
   'store.js', 'finance.js', 'accounts.js', 'insurance.js', 'interests.js', 'reports.js', 'quality.js',
   'statements.js', 'storage.js', 'debts.js', 'charts.js', 'insights.js', 'security.js', 'plan.js',
@@ -33,6 +33,20 @@ function build() {
 }
 const { src, min } = build();
 const target = path.join(ROOT, 'app.bundle.min.js');
+/* Le script de thème en ligne de index.html doit correspondre exactement à l'empreinte sha256 de la CSP. */
+function checkCspHash() {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  const crypto = require('crypto');
+  for (const js of inline) {
+    const h = crypto.createHash('sha256').update(js, 'utf8').digest('base64');
+    if (!html.includes(`'sha256-${h}'`)) {
+      console.error('Script en ligne sans empreinte CSP correspondante : sha256-' + h);
+      process.exit(1);
+    }
+  }
+}
+checkCspHash();
 if (process.argv.includes('--check')) {
   const cur = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '';
   if (cur !== min) {
